@@ -1,0 +1,10 @@
+# Model weights: 3GB, fetched once via scripts/fetch_model.sh, COPY'd by the
+# Dockerfile. Never commit.
+models/
+
+.env
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+output/

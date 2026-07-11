@@ -1,0 +1,34 @@
+[
+  {
+    "task_id": "ner-01",
+    "prompt": "Extract the named entities from this text: Tim Cook announced that Apple will open a new campus in Austin, Texas in March 2026."
+  },
+  {
+    "task_id": "sentiment-01",
+    "prompt": "Classify the sentiment of this review: The checkout process was quick and the delivery arrived two days early. Great experience overall."
+  },
+  {
+    "task_id": "summary-01",
+    "prompt": "Summarize the following in one sentence: The city council voted on Tuesday to approve the new transit plan. The plan includes three new bus rapid transit lines and extends the light rail to the airport. Construction is expected to begin next spring and will be funded through a combination of federal grants and a small increase in the local sales tax. Officials said the first line should open to riders within four years, though some residents raised concerns about construction noise and disruptions to existing routes during the build-out period."
+  },
+  {
+    "task_id": "math-01",
+    "prompt": "A shirt costs $80 and is discounted by 25%. A sales tax of 8% is then applied to the discounted price. Calculate the final price."
+  },
+  {
+    "task_id": "factual-01",
+    "prompt": "What is the difference between HTTP and HTTPS?"
+  },
+  {
+    "task_id": "logic-01",
+    "prompt": "Ann, Ben and Carl each own exactly one pet: a dog, a cat, and a parrot. Ann is allergic to fur. Ben's pet cannot fly. Deduce who owns the parrot."
+  },
+  {
+    "task_id": "codegen-01",
+    "prompt": "Write a Python function is_palindrome(s) that returns True if the string s reads the same forwards and backwards, ignoring case and spaces."
+  },
+  {
+    "task_id": "codedebug-01",
+    "prompt": "Fix the bug in this function:\n```python\ndef average(numbers):\n    total = 0\n    for n in numbers:\n        total += n\n    return total / len(numbers) + 1\n```\nIt should return the arithmetic mean of the list."
+  }
+]

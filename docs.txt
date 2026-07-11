@@ -1,0 +1,49 @@
+For any python installation, use uv. assume that the dependices are not installed so run commands like uv pip install
+
+we are working on working on a router for an ai agent. There are 2 types of model: local llm and external llm. The local llm along with the whole application will be running inside of a docker container where it has 4 GM CPU RAM, 2 vCPU and no GPU. External llm are hosted on fireworks whose BASE URL will be provided in the environment as FIREWORKS_BASE_URL which will have the url to route all fireworks calls through and api will key will be provided in the environment as FIREWORKS_API_KEY. in case, they are not found in the environment, then consider them as blank or empty. 
+
+When the application starts, we need to start llama.cpp to be able to run local llm. in our case, the local llm will be 4-bit quantized version of gemma-4-e2b currently available at https://huggingface.co/niranjanh123/gemma4-e2b-track1-GGUF. This needs to be downloaded before we build our docker container. Currently, I have it downloaded in the folder. 
+
+If the llama.cpp fails to start, then let the application crash. If it starts running properly, then read the file /input/tasks.json. This file is present in this format: 
+[
+{ "task_id": "t1", "prompt": "Summarise the following text in one sentence: ..."
+},
+{ "task_id": "t2", "prompt": "..." }
+]
+
+Correspondingly, when we have finished processing this file, we need to create a file in the /output folder named as results.json. The format of this would be: 
+[
+{ "task_id": "t1", "answer": "..." },
+{ "task_id": "t2", "answer": "..." }
+]
+
+When we start iterating our the /input/tasks.json file, we need to do the following:
+1. Correctly, extract the value of "task_id" and "prompt".
+2. We need to classify the "prompt" into one of the following categories: 
+	factual information, mathematical reasoning, Sentiment Classification, text summarization, named entity recognition, code debugging , logical/deductive reasoning and code generation.
+	 1. To do this classification, we have setup a file named classifier.py in this folder which uses regex to classify/categorize the "prompt"
+3. Once, we have classified, we need to prompt the our local llm with your system prompt and parameters. These system prompts would be defined for each categories as a dict. Similarly, parameters would be defined for each categories as a dict. We want the parameters such as max_token, temperature and reasoning effort. 
+4. In case, sysetm prompt and parameters are not provided, then do not include in the request payload. Simply, use the given prompt as is.
+5. Once, we have the output from the prompt, we need to create an evaluator whose task is to determine if the given answer is in correct format. This needs to be created for each categories:
+	0. for all the tasks, use the metric perplexity  
+	1. For tasks identified such as code debugging and code generation, given the code is a python code using Pygements library. if it is a python code, then try to compile. if the compilation passes, then update the /output/results.json with the output. In case, it fails or the code is not in python, then make a call to fireworks api. The model to use is kimi-k2p7-code with reasoning parameter off and directly update the output in /output/results.json
+	2. For tasks identified as factual information, check if the given answer starts with "Answer:", if it does then update the /output/results.json with the output. In case, it is not, then wrap the answer with the string "Answer:"
+	3. For tasks identified as sentiment classification, use textblob library. The answer needs to be either positive, negative or neutral. Use the ouput from this and update the /output/results.json
+	4. For tasks identified as text summarization, use Textrank algorithm to create the summarization. Use the output from this and update /output/results.json.
+	5. For tasks identified as mathemtical reasoning, check if the answer contains digits. Ensure that we have only 1 digit such as the number 25 in the string. it should not have 25 in the string and then after a few words, the number 12. 
+	6. For tasks identified as named entity recoginition, check if the model is following the correct format as person,location,organization and date in this order. We will convert it to a json file. Before doing that, just check if the prompt is asking for these things using a regex expressions. According match the output. If the matching fails, then make a call to the external model. the model to use is gemma-4-31b-it and directly update the ouput in /output/results.json.
+	7. for logical/deductive reasoning, use the external model gemma-4-31b-it. and directly update the output in /output/results.json
+	
+
+Before building this project, there are certain things which needs to be cleared such as:
+	1. how to run llama.cpp locally?
+	2. how to call external model via api?
+	3. how to do the classification of the task using regex?
+	
+All the answers to this question can be found by going through files in the folder named amd-hackathon. it has irrelevant files so do not get confused yourself. it has implemented it in a different way. You can use it as a reference and adapt it for our use case. 
+
+Additionally, if you fail to read /input/tasks.json, then try reading ./input/tasks.json and then the output should be ./output/results.json. 
+
+REMEMBER, create modules in such as way that functionalities are de-coupled. you can pass the data among the modules. But the functionality present in the module should be isolated in such a way that we can do a drop-in replacement. Assume that we are creating a framework or a library so that decoupling should be done properly. In case, we want to change certain things that it should be easy. For example, I am asking for using vader-sentiment which should be written in a different file. Similarly, for text summarization, i am asking for textrank alogrithm which should be in a separate file. 
+
+Now, the name of the local model,external model,input file,output file, backup input file and backup output file. let it defined in a file named config which other modules can read easily if needed. For system prompt and paramters, create a separate file.

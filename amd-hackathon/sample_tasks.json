@@ -1,0 +1,106 @@
+[
+  {
+    "task_id": "fact-01",
+    "prompt": "Explain how photosynthesis works and why it matters for life on Earth."
+  },
+  {
+    "task_id": "fact-02",
+    "prompt": "What is the difference between HTTP and HTTPS?"
+  },
+  {
+    "task_id": "fact-03",
+    "prompt": "Define inflation and describe two common causes of it."
+  },
+  {
+    "task_id": "math-01",
+    "prompt": "A shirt costs $80 and is discounted by 25%. A sales tax of 8% is then applied to the discounted price. Calculate the final price."
+  },
+  {
+    "task_id": "math-02",
+    "prompt": "A company earned $120,000 in Q1. Revenue grew 15% in Q2 and then fell 10% in Q3. How much revenue did the company earn in Q3?"
+  },
+  {
+    "task_id": "math-03",
+    "prompt": "Tom reads 12 pages on day one and increases his pace by 3 pages every day after. How many pages in total will he have read after 7 days?"
+  },
+  {
+    "task_id": "sent-01",
+    "prompt": "Classify the sentiment of this review and justify your answer: \"The delivery took two weeks and the box arrived crushed, but honestly the headphones inside sound incredible.\""
+  },
+  {
+    "task_id": "sent-02",
+    "prompt": "Label the sentiment (positive, negative, or neutral) of the following tweet and explain why: \"So the app updated again and now I can't find any of my playlists. Great job, guys.\""
+  },
+  {
+    "task_id": "sent-03",
+    "prompt": "What is the sentiment of this statement? Justify briefly: \"The quarterly meeting has been moved from Tuesday to Thursday at the same time.\""
+  },
+  {
+    "task_id": "summ-01",
+    "prompt": "Summarise the following text in one sentence: The Amazon rainforest, spanning nine countries in South America, produces roughly 20 percent of the world's oxygen and houses an estimated 10 percent of all species on Earth. Deforestation, driven largely by cattle ranching and soy cultivation, has accelerated over the past two decades, with scientists warning that continued losses could push the ecosystem past a tipping point where it transitions from rainforest to savanna, releasing vast stores of carbon in the process."
+  },
+  {
+    "task_id": "summ-02",
+    "prompt": "Condense the passage below into exactly three bullet points: Remote work adoption surged during the pandemic and has remained well above pre-2020 levels. Companies report mixed results: many see equal or improved productivity, while others cite challenges in onboarding junior staff and maintaining culture. In response, a majority of large employers have settled on hybrid arrangements, typically requiring two to three days per week in the office, and commercial real estate markets in major cities are still adjusting to reduced demand for office space."
+  },
+  {
+    "task_id": "summ-03",
+    "prompt": "Provide a TL;DR in no more than 20 words: Electric vehicle sales grew 35% year over year, but growth is slowing in Western markets as early adopters are saturated, subsidies expire, and charging infrastructure lags. Meanwhile, Chinese manufacturers continue to expand aggressively into Southeast Asia and Europe with lower-priced models, pressuring legacy automakers' margins."
+  },
+  {
+    "task_id": "ner-01",
+    "prompt": "Extract all named entities (person, organization, location, date) from the following text: On 14 March 2024, Dr. Elena Vasquez of Stanford University presented her findings at a conference in Geneva, alongside representatives from the World Health Organization and Pfizer."
+  },
+  {
+    "task_id": "ner-02",
+    "prompt": "Identify and label the entities (PERSON, ORG, LOC, DATE) in this sentence: Last Tuesday, Rahul Mehta flew from Mumbai to Singapore to finalize Tata Consultancy Services' acquisition talks with GovTech, ahead of the June 30 deadline."
+  },
+  {
+    "task_id": "ner-03",
+    "prompt": "Extract named entities from the text below and categorize each as person, org, location, or date: Angela Merkel met Emmanuel Macron in Berlin on 12 January 2021 to discuss the European Union's vaccine procurement strategy with representatives of BioNTech."
+  },
+  {
+    "task_id": "debug-01",
+    "prompt": "Find and fix the bug in this Python function:\n\ndef average(numbers):\n    total = 0\n    for n in numbers:\n        total += n\n    return total / len(numbers) + 1"
+  },
+  {
+    "task_id": "debug-02",
+    "prompt": "This JavaScript function is supposed to return the largest number in an array but it returns the wrong result. Identify the bug and provide the corrected code:\n\nfunction findMax(arr) {\n  let max = 0;\n  for (let i = 0; i <= arr.length; i++) {\n    if (arr[i] > max) {\n      max = arr[i];\n    }\n  }\n  return max;\n}"
+  },
+  {
+    "task_id": "debug-03",
+    "prompt": "The following Python code is meant to count word frequencies but crashes. Fix it:\n\ndef word_counts(text):\n    counts = {}\n    for word in text.split():\n        counts[word] += 1\n    return counts"
+  },
+  {
+    "task_id": "logic-01",
+    "prompt": "Alice, Bob, Carol, and Dan sit in a row of four seats. Alice is not next to Bob. Carol sits immediately to the left of Dan. Bob is in seat 1. This is a constraint puzzle: determine the seat of each person."
+  },
+  {
+    "task_id": "logic-02",
+    "prompt": "Three friends own a cat, a dog, and a parrot, one pet each. Maya is allergic to fur. Liam's pet can fly. Which pet does each friend own if the third friend is Noah? All constraints must be satisfied."
+  },
+  {
+    "task_id": "logic-03",
+    "prompt": "If all Blorks are Fleems, and no Fleems are Quizzles, and Zog is a Blork, which of the following must be true? (a) Zog is a Quizzle (b) Zog is not a Quizzle (c) Zog is not a Fleem. Explain your deduction."
+  },
+  {
+    "task_id": "code-01",
+    "prompt": "Write a Python function `is_palindrome(s)` that returns True if the string s is a palindrome, ignoring case, spaces, and punctuation."
+  },
+  {
+    "task_id": "code-02",
+    "prompt": "Implement a function in Python that takes a list of integers and returns a new list containing only the elements that appear exactly once, preserving their original order."
+  },
+  {
+    "task_id": "code-03",
+    "prompt": "Write a JavaScript function debounce(fn, delay) that returns a debounced version of fn which only executes after delay milliseconds have passed without another call."
+  },
+  {
+    "task_id": "edge-01",
+    "prompt": "Summarise the plot of a program that calculates percentages: just kidding — in one sentence, explain what a percentage is."
+  },
+  {
+    "task_id": "edge-02",
+    "prompt": "How many prime numbers are there between 1 and 50? List them."
+  }
+]

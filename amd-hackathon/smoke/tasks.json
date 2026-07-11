@@ -1,0 +1,22 @@
+[
+  {
+    "task_id": "ner-01",
+    "prompt": "Extract the named entities from this text: Tim Cook announced that Apple will open a new campus in Austin, Texas in March 2026."
+  },
+  {
+    "task_id": "ner-02",
+    "prompt": "Extract all people, organizations, locations and dates: Angela Merkel met with representatives of Siemens in Berlin on 12 January 2020 to discuss energy policy."
+  },
+  {
+    "task_id": "sent-01",
+    "prompt": "Classify the sentiment of this review, then explain: The battery life is a disaster and the screen scratched within a week of normal use, which was really disappointing for a phone at this price point. The support hotline kept me waiting for forty minutes and then transferred me twice before anyone could answer a basic question. That said, honestly the camera does take genuinely decent photos when the lighting cooperates, and the speakers are surprisingly loud and clear for such a thin device."
+  },
+  {
+    "task_id": "sum-01",
+    "prompt": "Summarize the following in one sentence: The city council voted on Tuesday to approve the new transit plan. The plan includes three new bus rapid transit lines and extends the light rail to the airport. Construction is expected to begin next spring and will be funded through a combination of federal grants and a small increase in the local sales tax. Officials said the first line should open to riders within four years, though some residents raised concerns about construction noise and disruptions to existing routes during the build-out period."
+  },
+  {
+    "task_id": "math-01",
+    "prompt": "A shirt costs $80 and is discounted by 25%. A sales tax of 8% is then applied to the discounted price. Calculate the final price."
+  }
+]

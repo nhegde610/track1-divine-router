@@ -1,0 +1,6 @@
+vaderSentiment==3.3.2
+sumy==0.11.0
+nltk==3.9.1
+numpy
+textblob
+pygments

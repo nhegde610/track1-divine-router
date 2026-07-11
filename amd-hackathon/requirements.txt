@@ -1,0 +1,8 @@
+# Local zero-token helpers. No torch — fits a 4GB/2-core box.
+# Only needed for the local paths; the agent runs stdlib-only without them.
+vaderSentiment==3.3.2
+sumy==0.11.0
+nltk==3.9.1
+# sumy's LexRank needs numpy at call time (import succeeds without it, then
+# every summarize() fails and defers to the LLM).
+numpy>=1.26,<3

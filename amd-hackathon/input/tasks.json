@@ -1,0 +1,22 @@
+[
+  {
+    "task_id": "fact-01",
+    "prompt": "Explain how photosynthesis works and why it matters for life on Earth."
+  },
+  {
+    "task_id": "fact-02",
+    "prompt": "What is the difference between HTTP and HTTPS?"
+  },
+  {
+    "task_id": "edge-01",
+    "prompt": "Summarise the plot of a program that calculates percentages: just kidding — in one sentence, explain what a percentage is."
+  },
+  {
+    "task_id": "edge-02",
+    "prompt": "How many prime numbers are there between 1 and 50? List them."
+  },
+  {
+    "task_id": "edge-03",
+    "prompt": "debug code: return sum(c.isdigit() for c in p) / max(len(p), 1) this is not working bug"
+  }
+]

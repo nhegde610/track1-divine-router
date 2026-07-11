@@ -1,0 +1,37 @@
+# Secrets — never bake into the image; harness injects these at runtime
+.env
+.env.*
+*.env
+
+# Other teams' submissions — MUST NOT ship in our image
+AMD-AI-Hackathon/
+extracted_pathfinder0/
+
+# Local dev / analysis artifacts not needed to run the agent
+.git
+.gitignore
+.github/
+__pycache__/
+*.pyc
+.python-version
+.venv/
+.claude/
+*.csv
+*.json
+!input/tasks.json
+output/
+input/
+test_dataset*.json
+sample_tasks.json
+make_deck.py
+submission/
+build_test_dataset.py
+validate_routing.py
+profile_models.py
+README.md
+LICENSE
+Dockerfile
+.dockerignore
+
+# fine-tuning data: not needed in the runtime image
+data/

@@ -1,0 +1,46 @@
+# Stage 1: Compile llama-server
+FROM python:3.10-slim AS llama-build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git cmake build-essential ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone --depth 1 https://github.com/ggml-org/llama.cpp /llama.cpp \
+    && cmake -S /llama.cpp -B /llama.cpp/build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DGGML_NATIVE=OFF \
+        -DBUILD_SHARED_LIBS=OFF \
+        -DLLAMA_CURL=OFF \
+    && cmake --build /llama.cpp/build --target llama-server -j"$(nproc)"
+
+# Stage 2: Runtime Environment
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# Install runtime dependencies (libgomp1 is required by llama.cpp)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libgomp1 curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy the compiled llama-server binary
+COPY --from=llama-build /llama.cpp/build/bin/llama-server /usr/local/bin/llama-server
+
+# Copy requirements and install python dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt \
+    && python -c "import nltk; nltk.download('punkt'); nltk.download('punkt_tab')"
+
+# Copy local model weights
+COPY gemma-4-e2b-it.Q4_K_M.gguf /app/gemma-4-e2b-it.Q4_K_M.gguf
+
+# Copy application modules
+COPY config.py prompts_config.py classifier.py vader_sentiment.py \
+     sentiment_analyzer.py text_summarizer.py perplexity.py \
+     local_llm_server.py llm_client.py evaluator.py main.py ./
+
+# Make sure we point config to correct location if needed (default in config is relative)
+ENV LOCAL_MODEL_PATH=/app/gemma-4-e2b-it.Q4_K_M.gguf
+ENV LOCAL_LLM_URL=http://127.0.0.1:8080/v1
+
+CMD ["python3", "main.py"]

@@ -1,0 +1,42 @@
+[
+  {
+    "task_id": "smoke-factual-01",
+    "answer": "Answer: The three primary colors in the RGB model are Red, Green, and Blue. Displays use RGB because it is an additive model: mixing any combination of these three lights produces any color visible on the screen, whereas subtractive models require a white light source."
+  },
+  {
+    "task_id": "smoke-factual-02",
+    "answer": ""
+  },
+  {
+    "task_id": "smoke-factual-03",
+    "answer": "Answer: RAM is fast, volatile working memory used for active programs, while ROM is non-volatile read-only memory storing firmware needed to start the system."
+  },
+  {
+    "task_id": "smoke-math-01",
+    "answer": "Q1 sales: 2400 × 0.37 = 888. Remaining: 2400 - 888 = 1512.\nQ2: 1512 + 800 = 2312.\nQ3: 2312 - 640 = 1672.\nAnswer: 1672"
+  },
+  {
+    "task_id": "smoke-math-02",
+    "answer": "The ratio of sugar to cookies is 1/4. So 30 cookies need 7.5 cups. At $2.40 per cup, the cost is $18.00.\nAnswer: 18.0"
+  },
+  {
+    "task_id": "smoke-ner-01",
+    "answer": "date: March 15 2023\nperson: Sundar Pichai\norganization: Google\nlocation: Zurich\norganization: ETH Zurich"
+  },
+  {
+    "task_id": "smoke-sentiment-01",
+    "answer": "positive"
+  },
+  {
+    "task_id": "smoke-sentiment-02",
+    "answer": "positive"
+  },
+  {
+    "task_id": "smoke-summarize-01",
+    "answer": "However, concerns remain about model interpretability, data privacy, liability when errors occur, and the potential for algorithmic bias to worsen existing healthcare disparities. Regulatory frameworks are still catching up with the pace of deployment, creating uncertainty for healthcare providers and technology developers alike.'"
+  },
+  {
+    "task_id": "smoke-summarize-02",
+    "answer": "However, challenges persist around collaboration, company culture, and the blurring of personal and professional boundaries. Organisations are responding by investing in digital collaboration tools and rethinking office space as a hub for social and creative work rather than daily attendance.'"
+  }
+]

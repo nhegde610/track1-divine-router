@@ -1,0 +1,93 @@
+import json
+import urllib.request
+import urllib.error
+import time
+import logging
+import config
+
+log = logging.getLogger("router.llm_client")
+
+def _post_request(url: str, headers: dict, payload: dict, timeout: int = 90, max_retries: int = 3) -> dict:
+    """
+    Core HTTP helper using standard urllib.request with exponential backoff retries.
+    """
+    data = json.dumps(payload).encode("utf-8")
+    
+    for attempt in range(1, max_retries + 1):
+        req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+        log.debug("Sending POST to %s (attempt %d/%d). Payload: %s", url, attempt, max_retries, list(payload.keys()))
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as response:
+                resp_bytes = response.read()
+                resp_str = resp_bytes.decode("utf-8")
+                return json.loads(resp_str)
+        except urllib.error.HTTPError as e:
+            err_body = ""
+            try:
+                err_body = e.read().decode("utf-8")
+            except Exception:
+                pass
+            log.warning("HTTPError %d on attempt %d: %s. Response body: %s", e.code, attempt, e.reason, err_body)
+            if attempt == max_retries:
+                raise RuntimeError(f"HTTPError {e.code} on {url}: {err_body or e.reason}")
+        except Exception as e:
+            log.warning("Exception on attempt %d for %s: %s", attempt, url, e)
+            if attempt == max_retries:
+                raise RuntimeError(f"Failed to post to {url} after {max_retries} attempts: {e}")
+                
+        # Wait with backoff before retry
+        backoff_sec = attempt * 2.0
+        log.info("Retrying in %.1fs...", backoff_sec)
+        time.sleep(backoff_sec)
+
+def chat_local(model: str, messages: list, max_tokens: int = 150, temperature: float = 0.0) -> dict:
+    """
+    Make a POST request to local llama.cpp OpenAI-compatible API.
+    Request logprobs to compute local perplexity.
+    """
+    url = f"{config.LOCAL_LLM_URL.rstrip('/')}/chat/completions"
+    headers = {"Content-Type": "application/json"}
+    
+    payload = {
+        "model": model,
+        "messages": messages,
+        "temperature": temperature,
+        "logprobs": True,
+        "top_logprobs": 5
+    }
+    if max_tokens is not None:
+        payload["max_tokens"] = max_tokens
+        
+    log.info("Making local LLM call to model '%s' (requesting logprobs)", model)
+    return _post_request(url, headers, payload)
+
+def chat_external(model: str, messages: list, max_tokens: int = 150, temperature: float = 0.0, reasoning_effort: str = None) -> dict:
+    """
+    Make a POST request to external Fireworks OpenAI-compatible API.
+    Does NOT request logprobs, but passes reasoning_effort if specified.
+    """
+    base_url = config.FIREWORKS_BASE_URL or "https://api.fireworks.ai/v1"
+    url = f"{base_url.rstrip('/')}/chat/completions"
+    
+    api_key = config.FIREWORKS_API_KEY
+    if not api_key:
+        raise ValueError("FIREWORKS_API_KEY is blank or missing. Cannot invoke external LLM.")
+        
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {api_key}"
+    }
+    
+    payload = {
+        "model": model,
+        "messages": messages,
+        "temperature": temperature
+    }
+    if max_tokens is not None:
+        payload["max_tokens"] = max_tokens
+        
+    if reasoning_effort is not None:
+        payload["reasoning_effort"] = reasoning_effort
+        
+    log.info("Making external LLM call to model '%s' at %s (reasoning_effort=%s)", model, url, reasoning_effort)
+    return _post_request(url, headers, payload)

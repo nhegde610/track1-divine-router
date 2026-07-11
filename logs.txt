@@ -1,0 +1,196 @@
+2026-07-12 00:33:39,087 INFO router.main: Input path /input/tasks.json not found. Falling back to backup path ./input/tasks.json
+2026-07-12 00:33:39,087 WARNING router.main: Could not create directory for /output/results.json: [Errno 13] Permission denied: '/output'. Falling back to backup ./output/results.json
+2026-07-12 00:33:39,087 INFO router.main: Starting AI Router pipeline. Input: ./input/tasks.json, Output: ./output/results.json
+2026-07-12 00:33:39,087 INFO router.main: Loaded 10 tasks.
+2026-07-12 00:33:39,087 DEBUG router.main: Writing 10 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 00:33:39,088 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 00:33:39,088 INFO router.main: Initializing local llama-server...
+2026-07-12 00:33:39,088 INFO router.local_llm_server: Starting llama-server command: ./llama-server -m gemma-4-e2b-it.Q4_K_M.gguf -c 2048 --threads 2 --host 127.0.0.1 --port 8080 --no-webui --reasoning-budget 0 --temp 0.0 --top-k 1 --top-p 1.0 --seed 42
+2026-07-12 00:33:39,088 INFO router.local_llm_server: llama-server subprocess spawned (PID 112845).
+2026-07-12 00:33:39,088 INFO router.local_llm_server: Waiting for llama-server to become healthy (timeout=90s)...
+2026-07-12 00:33:43,220 INFO router.local_llm_server: llama-server is healthy and ready to serve! (time taken: 4.1s)
+2026-07-12 00:33:43,221 INFO router.main: Solving prompt group 1/10 (represented by task_id: smoke-factual-01)
+2026-07-12 00:33:43,221 DEBUG router.classifier: Classifying prompt: Name the three primary colors in the RGB color model and briefly explain why displays use RGB instea...
+2026-07-12 00:33:43,222 INFO router.classifier: Prompt classified as 'factual information' (fallback)
+2026-07-12 00:33:43,222 INFO router.main: Processing task: category='factual information'
+2026-07-12 00:33:43,222 INFO router.main: Calling local LLM...
+2026-07-12 00:33:43,223 INFO router.main: Local LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'Name the three primary colors in the RGB color model and briefly explain why displays use RGB instead of RYB'
+2026-07-12 00:33:43,223 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' (requesting logprobs)
+2026-07-12 00:33:43,223 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/v1/chat/completions (attempt 1/3). Payload: ['model', 'messages', 'temperature', 'logprobs', 'top_logprobs', 'max_tokens']
+2026-07-12 00:33:49,454 INFO router.main: Local LLM Full Output Response: 'The three primary colors in the RGB model are Red, Green, and Blue. Displays use RGB because it is an additive model: mixing any combination of these three lights produces any color visible on the screen, whereas subtractive models require a white light source.'
+2026-07-12 00:33:49,455 INFO router.perplexity: Calculated local LLM perplexity: 1.1882 (from 52 tokens)
+2026-07-12 00:33:49,455 INFO router.perplexity: Minimum Token Confidence: 0.376234 (37.6234%)
+2026-07-12 00:33:49,455 INFO router.perplexity: Low-Confidence Token Count (prob < 50%): 3 out of 52 tokens
+2026-07-12 00:33:49,455 INFO router.perplexity: Average Top-K Token Entropy: 0.344710
+2026-07-12 00:33:49,455 INFO router.evaluator: Evaluating answer for category 'factual information'
+2026-07-12 00:33:49,455 WARNING router.evaluator: Factual evaluation failed: 'Answer:' not found in response.
+2026-07-12 00:33:49,455 INFO router.main: Local LLM perplexity (1.1882) is below threshold, but evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.
+2026-07-12 00:33:49,455 INFO router.evaluator: Evaluating answer for category 'factual information'
+2026-07-12 00:33:49,455 INFO router.evaluator: Factual evaluation passed: 'Answer:' found in response.
+2026-07-12 00:33:49,455 INFO router.main: Modified local LLM answer successfully passed evaluator gate.
+2026-07-12 00:33:49,456 DEBUG router.main: Writing 10 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 00:33:49,456 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 00:33:49,456 INFO router.main: Solving prompt group 2/10 (represented by task_id: smoke-factual-02)
+2026-07-12 00:33:49,456 DEBUG router.classifier: Classifying prompt: What is the difference between machine learning and deep learning? Briefly explain how each works....
+2026-07-12 00:33:49,456 INFO router.classifier: Prompt classified as 'factual information' (fallback)
+2026-07-12 00:33:49,456 INFO router.main: Processing task: category='factual information'
+2026-07-12 00:33:49,456 INFO router.main: Calling local LLM...
+2026-07-12 00:33:49,456 INFO router.main: Local LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'What is the difference between machine learning and deep learning? Briefly explain how each works.'
+2026-07-12 00:33:49,456 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' (requesting logprobs)
+2026-07-12 00:33:49,456 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/v1/chat/completions (attempt 1/3). Payload: ['model', 'messages', 'temperature', 'logprobs', 'top_logprobs', 'max_tokens']
+2026-07-12 00:33:59,856 WARNING router.llm_client: HTTPError 500 on attempt 1: Internal Server Error. Response body: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-gemma4 format","type":"server_error"}}
+2026-07-12 00:33:59,856 INFO router.llm_client: Retrying in 2.0s...
+2026-07-12 00:34:01,857 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/v1/chat/completions (attempt 2/3). Payload: ['model', 'messages', 'temperature', 'logprobs', 'top_logprobs', 'max_tokens']
+2026-07-12 00:34:13,646 WARNING router.llm_client: HTTPError 500 on attempt 2: Internal Server Error. Response body: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-gemma4 format","type":"server_error"}}
+2026-07-12 00:34:13,646 INFO router.llm_client: Retrying in 4.0s...
+2026-07-12 00:34:17,649 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/v1/chat/completions (attempt 3/3). Payload: ['model', 'messages', 'temperature', 'logprobs', 'top_logprobs', 'max_tokens']
+2026-07-12 00:34:29,307 WARNING router.llm_client: HTTPError 500 on attempt 3: Internal Server Error. Response body: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-gemma4 format","type":"server_error"}}
+2026-07-12 00:34:29,307 ERROR router.main: Local LLM call failed with error: HTTPError 500 on http://127.0.0.1:8080/v1/chat/completions: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-gemma4 format","type":"server_error"}}
+2026-07-12 00:34:29,307 INFO router.main: Escalating to external LLM: model='accounts/fireworks/models/gemma-4-31b-it'
+2026-07-12 00:34:29,307 INFO router.main: External LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'What is the difference between machine learning and deep learning? Briefly explain how each works.'
+2026-07-12 00:34:29,308 ERROR router.main: External LLM call failed with error: FIREWORKS_API_KEY is blank or missing. Cannot invoke external LLM.
+2026-07-12 00:34:29,308 INFO router.main: Returning local answer as fallback (length=0).
+2026-07-12 00:34:29,308 DEBUG router.main: Writing 10 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 00:34:29,308 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 00:34:29,308 INFO router.main: Solving prompt group 3/10 (represented by task_id: smoke-factual-03)
+2026-07-12 00:34:29,308 DEBUG router.classifier: Classifying prompt: Explain the difference between RAM and ROM in a computer. What is each type used for?...
+2026-07-12 00:34:29,309 INFO router.classifier: Prompt classified as 'factual information' (fallback)
+2026-07-12 00:34:29,309 INFO router.main: Processing task: category='factual information'
+2026-07-12 00:34:29,309 INFO router.main: Calling local LLM...
+2026-07-12 00:34:29,309 INFO router.main: Local LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'Explain the difference between RAM and ROM in a computer. What is each type used for?'
+2026-07-12 00:34:29,309 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' (requesting logprobs)
+2026-07-12 00:34:29,309 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/v1/chat/completions (attempt 1/3). Payload: ['model', 'messages', 'temperature', 'logprobs', 'top_logprobs', 'max_tokens']
+2026-07-12 00:34:34,239 INFO router.main: Local LLM Full Output Response: 'RAM is fast, volatile working memory used for active programs, while ROM is non-volatile read-only memory storing firmware needed to start the system.'
+2026-07-12 00:34:34,239 INFO router.perplexity: Calculated local LLM perplexity: 1.2352 (from 31 tokens)
+2026-07-12 00:34:34,239 INFO router.perplexity: Minimum Token Confidence: 0.448882 (44.8882%)
+2026-07-12 00:34:34,240 INFO router.perplexity: Low-Confidence Token Count (prob < 50%): 2 out of 31 tokens
+2026-07-12 00:34:34,240 INFO router.perplexity: Average Top-K Token Entropy: 0.340573
+2026-07-12 00:34:34,240 INFO router.evaluator: Evaluating answer for category 'factual information'
+2026-07-12 00:34:34,240 WARNING router.evaluator: Factual evaluation failed: 'Answer:' not found in response.
+2026-07-12 00:34:34,240 INFO router.main: Local LLM perplexity (1.2352) is below threshold, but evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.
+2026-07-12 00:34:34,240 INFO router.evaluator: Evaluating answer for category 'factual information'
+2026-07-12 00:34:34,240 INFO router.evaluator: Factual evaluation passed: 'Answer:' found in response.
+2026-07-12 00:34:34,240 INFO router.main: Modified local LLM answer successfully passed evaluator gate.
+2026-07-12 00:34:34,240 DEBUG router.main: Writing 10 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 00:34:34,241 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 00:34:34,241 INFO router.main: Solving prompt group 4/10 (represented by task_id: smoke-math-01)
+2026-07-12 00:34:34,241 DEBUG router.classifier: Classifying prompt: A warehouse starts with 2,400 units. In Q1 it sells 37% of stock. In Q2 it restocks 800 units. In Q3...
+2026-07-12 00:34:34,241 INFO router.classifier: Prompt classified as 'mathematical reasoning' (matched keyword rule)
+2026-07-12 00:34:34,241 INFO router.main: Processing task: category='mathematical reasoning'
+2026-07-12 00:34:34,242 INFO router.main: Calling local LLM...
+2026-07-12 00:34:34,242 INFO router.main: Local LLM Input - System Prompt: 'Solve briefly. End with 'Answer: <number>'.' | User Prompt: 'A warehouse starts with 2,400 units. In Q1 it sells 37% of stock. In Q2 it restocks 800 units. In Q3 it sells 640 units. How many units remain at the end of Q3?'
+2026-07-12 00:34:34,242 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' (requesting logprobs)
+2026-07-12 00:34:34,242 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/v1/chat/completions (attempt 1/3). Payload: ['model', 'messages', 'temperature', 'logprobs', 'top_logprobs', 'max_tokens']
+2026-07-12 00:34:49,785 INFO router.main: Local LLM Full Output Response: 'Q1 sales: 2400 × 0.37 = 888. Remaining: 2400 - 888 = 1512.
+Q2: 1512 + 800 = 2312.
+Q3: 2312 - 640 = 1672.
+Answer: 1672'
+2026-07-12 00:34:49,786 INFO router.perplexity: Calculated local LLM perplexity: 1.0177 (from 91 tokens)
+2026-07-12 00:34:49,786 INFO router.perplexity: Minimum Token Confidence: 0.466476 (46.6476%)
+2026-07-12 00:34:49,786 INFO router.perplexity: Low-Confidence Token Count (prob < 50%): 1 out of 91 tokens
+2026-07-12 00:34:49,786 INFO router.perplexity: Average Top-K Token Entropy: 0.041783
+2026-07-12 00:34:49,786 INFO router.evaluator: Evaluating answer for category 'mathematical reasoning'
+2026-07-12 00:34:49,787 DEBUG router.evaluator: Math evaluation: Last sentence contains digits.
+2026-07-12 00:34:49,787 INFO router.evaluator: Math evaluation passed: Target sentence has exactly 1 number sequence. Sentence: 'Answer: 1672'
+2026-07-12 00:34:49,787 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 00:34:49,787 DEBUG router.main: Writing 10 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 00:34:49,788 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 00:34:49,788 INFO router.main: Solving prompt group 5/10 (represented by task_id: smoke-math-02)
+2026-07-12 00:34:49,788 DEBUG router.classifier: Classifying prompt: A recipe requires 3/4 cup of sugar for 12 cookies. How much sugar is needed for 30 cookies? If sugar...
+2026-07-12 00:34:49,788 INFO router.classifier: Prompt classified as 'mathematical reasoning' (matched keyword rule)
+2026-07-12 00:34:49,788 INFO router.main: Processing task: category='mathematical reasoning'
+2026-07-12 00:34:49,788 INFO router.main: Calling local LLM...
+2026-07-12 00:34:49,788 INFO router.main: Local LLM Input - System Prompt: 'Solve briefly. End with 'Answer: <number>'.' | User Prompt: 'A recipe requires 3/4 cup of sugar for 12 cookies. How much sugar is needed for 30 cookies? If sugar costs $2.40 per cup, what is the total cost of sugar for 30 cookies?'
+2026-07-12 00:34:49,788 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' (requesting logprobs)
+2026-07-12 00:34:49,788 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/v1/chat/completions (attempt 1/3). Payload: ['model', 'messages', 'temperature', 'logprobs', 'top_logprobs', 'max_tokens']
+2026-07-12 00:34:58,888 INFO router.main: Local LLM Full Output Response: 'The ratio of sugar to cookies is 1/4. So 30 cookies need 7.5 cups. At $2.40 per cup, the cost is $18.00.
+Answer: 18.0'
+2026-07-12 00:34:58,889 INFO router.perplexity: Calculated local LLM perplexity: 1.0787 (from 52 tokens)
+2026-07-12 00:34:58,889 INFO router.perplexity: Minimum Token Confidence: 0.327196 (32.7196%)
+2026-07-12 00:34:58,889 INFO router.perplexity: Low-Confidence Token Count (prob < 50%): 1 out of 52 tokens
+2026-07-12 00:34:58,889 INFO router.perplexity: Average Top-K Token Entropy: 0.156490
+2026-07-12 00:34:58,889 INFO router.evaluator: Evaluating answer for category 'mathematical reasoning'
+2026-07-12 00:34:58,889 DEBUG router.evaluator: Math evaluation: Last sentence contains digits.
+2026-07-12 00:34:58,889 WARNING router.evaluator: Math evaluation failed: Target sentence has 2 number sequences (expected exactly 1). Sentence: 'Answer: 18.0'
+2026-07-12 00:34:58,890 WARNING router.main: Local LLM answer failed evaluator gate.
+2026-07-12 00:34:58,890 INFO router.main: Escalating to external LLM: model='accounts/fireworks/models/gemma-4-31b-it'
+2026-07-12 00:34:58,890 INFO router.main: External LLM Input - System Prompt: 'Solve briefly. End with 'Answer: <number>'.' | User Prompt: 'A recipe requires 3/4 cup of sugar for 12 cookies. How much sugar is needed for 30 cookies? If sugar costs $2.40 per cup, what is the total cost of sugar for 30 cookies?'
+2026-07-12 00:34:58,890 ERROR router.main: External LLM call failed with error: FIREWORKS_API_KEY is blank or missing. Cannot invoke external LLM.
+2026-07-12 00:34:58,890 INFO router.main: Returning local answer as fallback (length=117).
+2026-07-12 00:34:58,890 DEBUG router.main: Writing 10 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 00:34:58,890 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 00:34:58,891 INFO router.main: Solving prompt group 6/10 (represented by task_id: smoke-ner-01)
+2026-07-12 00:34:58,891 DEBUG router.classifier: Classifying prompt: Extract all named entities from the following text and label each as PERSON, ORGANIZATION, LOCATION,...
+2026-07-12 00:34:58,891 INFO router.classifier: Prompt classified as 'named entity recognition' (matched keyword rule)
+2026-07-12 00:34:58,891 INFO router.main: Processing task: category='named entity recognition'
+2026-07-12 00:34:58,891 INFO router.main: Calling local LLM...
+2026-07-12 00:34:58,891 INFO router.main: Local LLM Input - System Prompt: 'Extract named entities verbatim from the user text. Output one entity per line in exactly this format, nothing else:
+person: <name>
+location: <name>
+organization: <name>
+date: <date>' | User Prompt: 'Extract all named entities from the following text and label each as PERSON, ORGANIZATION, LOCATION, or DATE: 'On March 15 2023, Sundar Pichai announced that Google would open a new AI research lab in Zurich, partnering with ETH Zurich to focus on large language model safety.''
+2026-07-12 00:34:58,891 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' (requesting logprobs)
+2026-07-12 00:34:58,891 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/v1/chat/completions (attempt 1/3). Payload: ['model', 'messages', 'temperature', 'logprobs', 'top_logprobs', 'max_tokens']
+2026-07-12 00:35:07,726 INFO router.main: Local LLM Full Output Response: 'date: March 15 2023
+person: Sundar Pichai
+organization: Google
+location: Zurich
+organization: ETH Zurich'
+2026-07-12 00:35:07,726 INFO router.perplexity: Calculated local LLM perplexity: 1.0002 (from 32 tokens)
+2026-07-12 00:35:07,726 INFO router.perplexity: Minimum Token Confidence: 0.998301 (99.8301%)
+2026-07-12 00:35:07,726 INFO router.perplexity: Low-Confidence Token Count (prob < 50%): 0 out of 32 tokens
+2026-07-12 00:35:07,727 INFO router.perplexity: Average Top-K Token Entropy: 0.001316
+2026-07-12 00:35:07,727 INFO router.evaluator: Evaluating answer for category 'named entity recognition'
+2026-07-12 00:35:07,727 INFO router.evaluator: NER evaluation passed: All extracted entities found in prompt.
+2026-07-12 00:35:07,727 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 00:35:07,727 DEBUG router.main: Writing 10 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 00:35:07,727 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 00:35:07,727 INFO router.main: Solving prompt group 7/10 (represented by task_id: smoke-sentiment-01)
+2026-07-12 00:35:07,727 DEBUG router.classifier: Classifying prompt: Classify the sentiment of this customer review as Positive, Negative, or Neutral and give a one-sent...
+2026-07-12 00:35:07,728 INFO router.classifier: Prompt classified as 'Sentiment Classification' (matched keyword rule)
+2026-07-12 00:35:07,728 INFO router.main: Processing task: category='Sentiment Classification'
+2026-07-12 00:35:07,728 DEBUG router.sentiment_analyzer: Analyzing sentiment for text: Classify the sentiment of this customer review as Positive, Negative, or Neutral and give a one-sent...
+2026-07-12 00:35:07,769 INFO router.sentiment_analyzer: TextBlob polarity score: 0.0655
+2026-07-12 00:35:07,769 INFO router.sentiment_analyzer: Sentiment classification result: positive
+2026-07-12 00:35:07,770 INFO router.main: Sentiment task resolved locally by TextBlob: positive
+2026-07-12 00:35:07,770 DEBUG router.main: Writing 10 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 00:35:07,770 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 00:35:07,770 INFO router.main: Solving prompt group 8/10 (represented by task_id: smoke-sentiment-02)
+2026-07-12 00:35:07,770 DEBUG router.classifier: Classifying prompt: Classify the sentiment of this tweet as Positive, Negative, or Neutral and give a one-sentence reaso...
+2026-07-12 00:35:07,770 INFO router.classifier: Prompt classified as 'Sentiment Classification' (matched keyword rule)
+2026-07-12 00:35:07,771 INFO router.main: Processing task: category='Sentiment Classification'
+2026-07-12 00:35:07,771 DEBUG router.sentiment_analyzer: Analyzing sentiment for text: Classify the sentiment of this tweet as Positive, Negative, or Neutral and give a one-sentence reaso...
+2026-07-12 00:35:07,771 INFO router.sentiment_analyzer: TextBlob polarity score: 0.2655
+2026-07-12 00:35:07,771 INFO router.sentiment_analyzer: Sentiment classification result: positive
+2026-07-12 00:35:07,771 INFO router.main: Sentiment task resolved locally by TextBlob: positive
+2026-07-12 00:35:07,772 DEBUG router.main: Writing 10 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 00:35:07,772 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 00:35:07,772 INFO router.main: Solving prompt group 9/10 (represented by task_id: smoke-summarize-01)
+2026-07-12 00:35:07,772 DEBUG router.classifier: Classifying prompt: Summarize the following passage in exactly two sentences: 'Machine learning is increasingly deployed...
+2026-07-12 00:35:07,772 INFO router.classifier: Prompt classified as 'text summarization' (matched _SUMMARY_KW)
+2026-07-12 00:35:07,772 INFO router.main: Processing task: category='text summarization'
+2026-07-12 00:35:07,772 DEBUG router.text_summarizer: Summarizing prompt: Summarize the following passage in exactly two sentences: 'Machine learning is increasingly deployed...
+2026-07-12 00:35:07,773 INFO router.text_summarizer: Summarizing with TextRank: sentence_count=2, text_len=606
+2026-07-12 00:35:07,820 INFO router.text_summarizer: Generated TextRank summary (332 chars): However, concerns remain about model interpretability, data privacy, liability when errors occur, and the potential for algorithmic bias to worsen existing healthcare disparities. Regulatory frameworks are still catching up with the pace of deployment, creating uncertainty for healthcare providers and technology developers alike.'
+2026-07-12 00:35:07,820 INFO router.evaluator: Evaluating answer for category 'text summarization'
+2026-07-12 00:35:07,820 INFO router.evaluator: Summary evaluation passed.
+2026-07-12 00:35:07,820 INFO router.main: Summarization task resolved locally by TextRank.
+2026-07-12 00:35:07,821 DEBUG router.main: Writing 10 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 00:35:07,821 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 00:35:07,821 INFO router.main: Solving prompt group 10/10 (represented by task_id: smoke-summarize-02)
+2026-07-12 00:35:07,821 DEBUG router.classifier: Classifying prompt: Summarize the following passage in exactly three bullet points, each no longer than 15 words: 'Remot...
+2026-07-12 00:35:07,821 INFO router.classifier: Prompt classified as 'text summarization' (matched _SUMMARY_KW)
+2026-07-12 00:35:07,821 INFO router.main: Processing task: category='text summarization'
+2026-07-12 00:35:07,822 DEBUG router.text_summarizer: Summarizing prompt: Summarize the following passage in exactly three bullet points, each no longer than 15 words: 'Remot...
+2026-07-12 00:35:07,822 INFO router.text_summarizer: Summarizing with TextRank: sentence_count=2, text_len=464
+2026-07-12 00:35:07,823 INFO router.text_summarizer: Generated TextRank summary (294 chars): However, challenges persist around collaboration, company culture, and the blurring of personal and professional boundaries. Organisations are responding by investing in digital collaboration tools and rethinking office space as a hub for social and creative work rather than daily attendance.'
+2026-07-12 00:35:07,823 INFO router.evaluator: Evaluating answer for category 'text summarization'
+2026-07-12 00:35:07,824 INFO router.evaluator: Summary evaluation passed.
+2026-07-12 00:35:07,824 INFO router.main: Summarization task resolved locally by TextRank.
+2026-07-12 00:35:07,824 DEBUG router.main: Writing 10 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 00:35:07,824 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 00:35:07,824 DEBUG router.main: Writing 10 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 00:35:07,825 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 00:35:07,825 INFO router.main: Pipeline processing completed.
+2026-07-12 00:35:07,825 INFO router.local_llm_server: Terminating llama-server background process (PID 112845)...
+2026-07-12 00:35:08,189 INFO router.local_llm_server: llama-server background process terminated successfully.
