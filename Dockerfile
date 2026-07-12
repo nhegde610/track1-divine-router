@@ -40,6 +40,8 @@ COPY gemma-4-e2b-it.Q4_K_M.gguf /app/gemma-4-e2b-it.Q4_K_M.gguf
 COPY config.py prompts_config.py classifier.py vader_sentiment.py \
      sentiment_analyzer.py text_summarizer.py perplexity.py \
      local_llm_server.py llm_client.py gemma_parser.py evaluator.py main.py ./
+COPY fallback ./fallback
+COPY evaluator_helpers ./evaluator_helpers
 
 # Copy input and create output directories
 COPY input ./input

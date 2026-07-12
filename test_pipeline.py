@@ -1,7 +1,6 @@
 import pytest
 import classifier
-import sentiment_analyzer
-import text_summarizer
+import fallback
 import perplexity
 import evaluator
 
@@ -14,6 +13,8 @@ def test_classifier():
     assert classifier.classify("Calculate the sum of all prime numbers between 1 and 20.") == "mathematical reasoning"
     # Test code debugging detection
     assert classifier.classify("debug python code: return sum(c.isdigit() for c in p) / max(len(p), 1) not working") == "code debugging"
+    # Test code debugging for smoke-debug-02
+    assert classifier.classify("Fix the following buggy code and explain what was wrong:\nfor i in range(len(items)):\n    if items[i] == target:\n        items.remove(items[i])") == "code debugging"
     # Test code generation detection
     assert classifier.classify("Write a python script to calculate factorial of a number.") == "code generation"
     # Test named entity recognition detection
@@ -24,9 +25,9 @@ def test_classifier():
     assert classifier.classify("Explain photosynthesis.") == "factual information"
 
 def test_sentiment_analyzer():
-    assert sentiment_analyzer.get_sentiment("I absolutely love this amazing product!") == "positive"
-    assert sentiment_analyzer.get_sentiment("This is the worst experience of my life.") == "negative"
-    assert sentiment_analyzer.get_sentiment("The sky is blue today.") == "neutral"
+    assert fallback.get_sentiment("I absolutely love this amazing product!") == "positive"
+    assert fallback.get_sentiment("This is the worst experience of my life.") == "negative"
+    assert fallback.get_sentiment("The sky is blue today.") == "neutral"
 
 def test_text_summarizer():
     text = (
@@ -34,7 +35,7 @@ def test_text_summarizer():
         "AI research has been defined as the field of study of intelligent agents, which refers to any system that perceives its environment and takes actions that maximize its chance of achieving its goals. "
         "The term 'artificial intelligence' had previously been used to describe machines that mimic and display human cognitive skills."
     )
-    summary = text_summarizer.summarize(text)
+    summary = fallback.summarize(text)
     assert len(summary) > 0
     assert "intelligence" in summary.lower()
 
@@ -200,6 +201,15 @@ def test_evaluator_ner():
     assert passed is True
     assert "person: Angela Merkel" in corrected
     assert "organization: Siemens" in corrected
+
+    # 4. Closest string match (e.g. prompt has 'Tim Cook', answer has 'timothy cook')
+    prompt_tim = "Tim Cook is the CEO of Apple."
+    ans_tim = "Person Name: timothy cook\nOrganization: Apple"
+    passed, corrected = evaluator.evaluate_and_correct("named entity recognition", prompt_tim, ans_tim)
+    assert passed is True
+    assert "person: Tim Cook" in corrected
+    assert "organization: Apple" in corrected
+
 
 
 
@@ -367,6 +377,149 @@ def test_gemma_parser_map_completion():
     tokens_native = [t["token"] for t in top_lp_native]
     assert " Paris" in tokens_native
     assert " Lyon" in tokens_native
+
+
+def test_fallback_routing(monkeypatch):
+    import main
+    import llm_client
+    import fallback
+    import time
+    
+    # Mock time.sleep to avoid waiting during tests
+    monkeypatch.setattr(time, "sleep", lambda x: None)
+    
+    # 1. Test external model selection for all 8 categories
+    assert fallback.get_external_model("factual information") == "gemma-4-31b-it-nvfp4"
+    assert fallback.get_external_model("named entity recognition") == "gemma-4-31b-it-nvfp4"
+    assert fallback.get_external_model("text summarization") == "gemma-4-31b-it-nvfp4"
+    assert fallback.get_external_model("Sentiment Classification") == "gemma-4-31b-it-nvfp4"
+    
+    assert fallback.get_external_model("code generation") == "kimi-k2p7-code"
+    assert fallback.get_external_model("code debugging") == "kimi-k2p7-code"
+    
+    assert fallback.get_external_model("logical/deductive reasoning") == "gemma-4-31b-it"
+    assert fallback.get_external_model("mathematical reasoning") == "gemma-4-31b-it"
+    
+    # 2. Test Sentiment Classification uses TextBlob fallback first (no external LLM call)
+    monkeypatch.setattr(main, "local_server_running", False)
+    external_calls = []
+    
+    def mock_chat_external(model, messages, max_tokens=150, temperature=0.0, reasoning_effort=None):
+        external_calls.append(model)
+        return {"choices": [{"message": {"content": f"external response for {model}"}}]}
+        
+    monkeypatch.setattr(llm_client, "chat_external", mock_chat_external)
+    
+    # Call solve for sentiment classification (should use fallback first and return it)
+    ans_sentiment = main.solve("I love this!", "Sentiment Classification")
+    assert ans_sentiment == "positive"  # textblob result for "I love this!"
+    assert len(external_calls) == 0  # No external LLM calls made because fallback succeeded
+    
+    # 3. Test factual information has no fallback and routes directly to external
+    ans_factual = main.solve("Explain math.", "factual information")
+    assert ans_factual == "external response for gemma-4-31b-it-nvfp4"
+    assert len(external_calls) == 1
+    assert external_calls[-1] == "gemma-4-31b-it-nvfp4"
+    
+    # 4. Test external retry logic on failure
+    external_fail_attempts = 0
+    def mock_chat_external_fail(model, messages, max_tokens=150, temperature=0.0, reasoning_effort=None):
+        nonlocal external_fail_attempts
+        external_fail_attempts += 1
+        if external_fail_attempts == 1:
+            raise RuntimeError("Temporary API Error")
+        return {"choices": [{"message": {"content": "success on retry"}}]}
+        
+    monkeypatch.setattr(llm_client, "chat_external", mock_chat_external_fail)
+    ans_retry = main.solve("Explain physics.", "factual information")
+    assert ans_retry == "success on retry"
+    assert external_fail_attempts == 2  # 1st fail, 2nd success
+    
+    # 5. Test double external failure returns empty string
+    def mock_chat_external_always_fail(model, messages, max_tokens=150, temperature=0.0, reasoning_effort=None):
+        raise RuntimeError("Persistent API Error")
+        
+    monkeypatch.setattr(llm_client, "chat_external", mock_chat_external_always_fail)
+    ans_always_fail = main.solve("Explain history.", "factual information")
+    assert ans_always_fail == ""
+
+
+def test_gibberish_detector(monkeypatch):
+    import evaluator
+    import main
+    import llm_client
+    import time
+    
+    # Mock time.sleep to avoid delays
+    monkeypatch.setattr(time, "sleep", lambda x: None)
+    
+    # 1. Test basic gibberish rules (is_gibberish, sanitize_unprintable)
+    # Valid texts should pass (is_gibberish is False)
+    assert not evaluator.is_gibberish("Hello world, this is a clean sentence.")
+    assert not evaluator.is_gibberish("def hello_world():\n    return 'Hello, World!'")
+    assert not evaluator.is_gibberish("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$")
+    
+    # Valid base64 should pass
+    base64_str = "SGVsbG8gd29ybGQsIHRoaXMgaXMgYSBjbGVhbiBiYXNlNjQgc3RyaW5nIHdpdGggbW9yZSB0aGFuIDUwIGNoYXJhY3RlcnMgdG8gdGVzdCE="
+    assert len(base64_str) >= 50
+    assert not evaluator.is_gibberish(base64_str)
+    
+    # Gibberish: repeated characters (excluding separators like '-' or '=')
+    assert evaluator.is_gibberish("aaaaaaaaaxxxxxx")  # repeated 'a' 9+ times
+    
+    # Gibberish: repeating words
+    assert evaluator.is_gibberish("yes yes yes yes yes yes")
+    assert evaluator.is_gibberish("code error code error code error code error")
+    
+    # Gibberish: vowel-less long word (>= 50 chars)
+    vowel_less_long = "bcdfghjklmnpqrstvwxzbcdfghjklmnpqrstvwxzbcdfghjklmnpqrstvwxz" # length 60, 0 vowels
+    assert len(vowel_less_long) >= 50
+    assert evaluator.is_gibberish(vowel_less_long)
+    
+    # Gibberish: low alphanumeric ratio
+    assert evaluator.is_gibberish("%$#@!&*()_+{}[]|")
+    
+    # Sanitization checks: unprintable characters replaced with space
+    dirty_str = "Hello\x00World\ufffd!"
+    clean_str = evaluator.sanitize_unprintable(dirty_str)
+    assert clean_str == "Hello World !"
+    
+    # 2. Verify main.py uses gibberish detection to reject local LLM response
+    monkeypatch.setattr(main, "local_server_running", True)
+    
+    # Mock chat_local to return gibberish
+    def mock_chat_local_gibberish(model, messages, max_tokens=None, temperature=None):
+        return {"choices": [{"message": {"content": "aaaaaaaaaxxxxxx"}}]}
+    monkeypatch.setattr(llm_client, "chat_local", mock_chat_local_gibberish)
+    
+    # Mock chat_external to return a valid response when we fall back to it
+    external_called = []
+    def mock_chat_external_valid(model, messages, max_tokens=150, temperature=0.0, reasoning_effort=None):
+        external_called.append(model)
+        return {"choices": [{"message": {"content": "Answer: Valid external response"}}]}
+    monkeypatch.setattr(llm_client, "chat_external", mock_chat_external_valid)
+    
+    # When local LLM returns gibberish, solve() should reject it and fallback to external LLM
+    ans = main.solve("What is 2+2?", "factual information")
+    assert ans == "Answer: Valid external response"
+    assert len(external_called) == 1
+    
+    # 3. Verify local_llm_fallback.py handles gibberish on external calls (retry and empty string)
+    monkeypatch.setattr(main, "local_server_running", False) # bypass local LLM
+    
+    external_calls_count = 0
+    def mock_chat_external_gibberish(model, messages, max_tokens=150, temperature=0.0, reasoning_effort=None):
+        nonlocal external_calls_count
+        external_calls_count += 1
+        return {"choices": [{"message": {"content": "aaaaaaaaaxxxxxx"}}]}
+    monkeypatch.setattr(llm_client, "chat_external", mock_chat_external_gibberish)
+    
+    # Because external LLM returns gibberish twice, it should retry once and finally return empty string
+    ans_fail = main.solve("Explain quantum theory.", "factual information")
+    assert ans_fail == ""
+    assert external_calls_count == 2
+
+
 
 
 

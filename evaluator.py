@@ -9,8 +9,21 @@ from evaluator_helpers import summarization_evaluator
 from evaluator_helpers import math_evaluator
 from evaluator_helpers import logic_evaluator
 from evaluator_helpers import factual_evaluator
+from evaluator_helpers import gibberish_detector
 
 log = logging.getLogger("router.evaluator")
+
+def is_gibberish(answer: str) -> bool:
+    """
+    Check if the answer content is gibberish/garbage.
+    """
+    return gibberish_detector.is_gibberish(answer)
+
+def sanitize_unprintable(answer: str) -> str:
+    """
+    Sanitize unprintable control characters and replacement chars with spaces.
+    """
+    return gibberish_detector.sanitize_unprintable(answer)
 
 def evaluate(category: str, prompt: str, answer: str) -> bool:
     """
@@ -26,8 +39,13 @@ def evaluate_and_correct(category: str, prompt: str, answer: str) -> (bool, str)
     Corrects formatting and resolves minor casing/typo differences in entities.
     Returns (passed, corrected_answer).
     """
+    answer = sanitize_unprintable(answer)
     if not answer or not answer.strip():
         log.warning("Evaluation failed: Empty response.")
+        return False, answer
+        
+    if is_gibberish(answer):
+        log.warning("Evaluation failed: Response is gibberish.")
         return False, answer
         
     log.info("Evaluating answer for category '%s'", category)

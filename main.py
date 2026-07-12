@@ -10,8 +10,7 @@ import traceback
 import config
 import prompts_config
 import classifier
-import sentiment_analyzer
-import text_summarizer
+import fallback
 import perplexity
 import local_llm_server
 import llm_client
@@ -83,26 +82,19 @@ def write_results(results: dict, output_path: str):
     except Exception as e:
         log.error("Failed to write results file: %s", e)
 
+# Track local server status
+local_server_running = False
+
 def solve(prompt: str, category: str) -> str:
     """
     Route task through the appropriate pipeline:
-    - Sentiment Classification: TextBlob (local)
-    - text summarization: TextRank (local), fallback to local LLM/external
-    - Other tasks: local LLM (gemma-4-e2b), evaluates perplexity and format. 
-      If high perplexity or evaluator check fails -> escalate to Fireworks API.
+    1. Try local LLM (if local_server_running is True and server process is alive).
+    2. If local LLM fails/crashes, or is offline:
+       - Use the modular fallback mechanism defined in the fallback package.
     """
     log.info("Processing task: category='%s'", category)
+    global local_server_running
     
-    # 1. Sentiment Classification: Route through LLM instead of TextBlob
-    # if category == "Sentiment Classification":
-    #     sentiment = sentiment_analyzer.get_sentiment(prompt)
-    #     log.info("Sentiment task resolved locally by TextBlob: %s", sentiment)
-    #     return sentiment
-        
-    # 2. text summarization: handled by local LLM first, fallback to TextRank
-    # (We bypass immediate TextRank resolution here and try local LLM first in step 3)
-
-    # Get prompts and parameters
     sys_prompt = prompts_config.SYSTEM_PROMPTS.get(category, "")
     params = prompts_config.PARAMETERS.get(category, {})
     max_tokens = params.get("max_token", 150)
@@ -114,114 +106,86 @@ def solve(prompt: str, category: str) -> str:
         messages.append({"role": "system", "content": sys_prompt})
     messages.append({"role": "user", "content": prompt})
 
-    local_answer = ""
     local_failed = False
+    local_answer = ""
     
-    # 3. Local LLM Attempt (gemma-4-e2b)
-    try:
-        log.info("Calling local LLM...")
-        if sys_prompt:
-            log.info("Local LLM Input - System Prompt: '%s' | User Prompt: '%s'", sys_prompt, prompt)
-        else:
-            log.info("Local LLM Input - User Prompt: '%s'", prompt)
-            
-        local_resp = llm_client.chat_local(
-            model=config.LOCAL_MODEL_PATH,
-            messages=messages,
-            max_tokens=None,
-            temperature=None
-        )
-        
-        choices = local_resp.get("choices", [])
-        if choices:
-            local_answer = choices[0]["message"]["content"].strip()
-            log.info("Local LLM Full Output Response: '%s'", local_answer)
-            
-            # Check evaluator format check
-            passed, corrected_ans = evaluator.evaluate_and_correct(category, prompt, local_answer)
-            if passed:
-                log.info("Local LLM answer successfully passed evaluator gate.")
-                return corrected_ans
-            elif evaluator.needs_answer_prefix(category, local_answer):
-                modified_answer = "Answer: " + local_answer
-                log.info("Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.")
-                passed, corrected_mod_ans = evaluator.evaluate_and_correct(category, prompt, modified_answer)
-                if passed:
-                    log.info("Modified local LLM answer successfully passed evaluator gate.")
-                    return corrected_mod_ans
-                else:
-                    log.warning("Modified local LLM answer failed evaluator gate.")
-                    local_failed = True
-            else:
-                log.warning("Local LLM answer failed evaluator gate.")
-                local_failed = True
-        else:
-            log.warning("Local LLM returned empty choices list.")
+    # 1. Local LLM Attempt (gemma-4-e2b)
+    if local_server_running:
+        # Check if the process exited prematurely
+        if local_llm_server._process is not None and local_llm_server._process.poll() is not None:
+            log.error("Detected local llama-server has exited mid-way. Marking local server as offline.")
+            local_server_running = False
             local_failed = True
-    except Exception as e:
-        log.error("Local LLM call failed with error: %s", e)
+        else:
+            try:
+                log.info("Calling local LLM...")
+                if sys_prompt:
+                    log.info("Local LLM Input - System Prompt: '%s' | User Prompt: '%s'", sys_prompt, prompt)
+                else:
+                    log.info("Local LLM Input - User Prompt: '%s'", prompt)
+                    
+                local_resp = llm_client.chat_local(
+                    model=config.LOCAL_MODEL_PATH,
+                    messages=messages,
+                    max_tokens=None,
+                    temperature=None
+                )
+                
+                choices = local_resp.get("choices", [])
+                if choices:
+                    local_answer = choices[0]["message"]["content"].strip()
+                    local_answer = evaluator.sanitize_unprintable(local_answer)
+                    log.info("Local LLM Full Output Response: '%s'", local_answer)
+                    
+                    if evaluator.is_gibberish(local_answer):
+                        log.warning("Local LLM response is detected as gibberish.")
+                        local_failed = True
+                    else:
+                        # Check evaluator format check
+                        passed, corrected_ans = evaluator.evaluate_and_correct(category, prompt, local_answer)
+                        if passed:
+                            log.info("Local LLM answer successfully passed evaluator gate.")
+                            return corrected_ans
+                        elif evaluator.needs_answer_prefix(category, local_answer):
+                            modified_answer = "Answer: " + local_answer
+                            log.info("Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.")
+                            passed, corrected_mod_ans = evaluator.evaluate_and_correct(category, prompt, modified_answer)
+                            if passed:
+                                log.info("Modified local LLM answer successfully passed evaluator gate.")
+                                return corrected_mod_ans
+                            else:
+                                log.warning("Modified local LLM answer failed evaluator gate.")
+                                local_failed = True
+                        else:
+                            log.warning("Local LLM answer failed evaluator gate.")
+                            local_failed = True
+                else:
+                    log.warning("Local LLM returned empty choices list.")
+                    local_failed = True
+            except Exception as e:
+                log.error("Local LLM call failed with error: %s", e)
+                # Check if this was a connection error or if the process crashed
+                # Do NOT set local_server_running to False if it is an HTTP error (e.g. status code response received)
+                is_http_error = "HTTPError" in str(e)
+                process_exited = (local_llm_server._process is not None and local_llm_server._process.poll() is not None)
+                if process_exited or (not is_http_error):
+                    log.error("Local llama-server process is dead or connection was refused/timed out. Marking local server as offline.")
+                    local_server_running = False
+                local_failed = True
+    else:
+        log.info("Local LLM is offline. Bypassing local attempt.")
         local_failed = True
-
-    # 3.5 Fallback to TextRank for summarization tasks if local LLM fails
-    if local_failed and category == "text summarization":
-        log.info("Local LLM failed for text summarization. Falling back to TextRank...")
-        try:
-            summary = text_summarizer.summarize(prompt)
-            passed, corrected_summary = evaluator.evaluate_and_correct(category, prompt, summary)
-            if summary and passed:
-                log.info("Summarization task resolved by fallback to TextRank.")
-                return corrected_summary
-            log.warning("Fallback TextRank summarization failed evaluator gate.")
-        except Exception as e:
-            log.error("Fallback TextRank summarization raised an error: %s", e)
-
-    # 3.6 Fallback to TextBlob for sentiment analysis if local LLM fails
-    if local_failed and category == "Sentiment Classification":
-        log.info("Local LLM failed for sentiment classification. Falling back to TextBlob...")
-        try:
-            sentiment = sentiment_analyzer.get_sentiment(prompt)
-            passed, corrected_sentiment = evaluator.evaluate_and_correct(category, prompt, sentiment)
-            if sentiment and passed:
-                log.info("Sentiment task resolved by fallback to TextBlob: %s", corrected_sentiment)
-                return corrected_sentiment
-            log.warning("Fallback TextBlob sentiment failed evaluator gate.")
-        except Exception as e:
-            log.error("Fallback TextBlob sentiment raised an error: %s", e)
-
-    # 4. External LLM Escalation
-    # Choose external model: code categories use kimi-k2p7-code, others use gemma-4-31b-it
-    if category in ("code generation", "code debugging"):
-        ext_model = config.EXTERNAL_MODEL_CODE
-    else:
-        ext_model = config.EXTERNAL_MODEL_REASONING
         
-    log.info("Escalating to external LLM: model='%s'", ext_model)
-    if sys_prompt:
-        log.info("External LLM Input - System Prompt: '%s' | User Prompt: '%s'", sys_prompt, prompt)
-    else:
-        log.info("External LLM Input - User Prompt: '%s'", prompt)
-        
-    try:
-        ext_resp = llm_client.chat_external(
-            model=ext_model,
+    # 2. Fallback / Escalation path
+    if local_failed:
+        return fallback.handle_fallback(
+            category=category,
+            prompt=prompt,
             messages=messages,
             max_tokens=max_tokens,
             temperature=temperature,
             reasoning_effort=reasoning_effort
         )
-        choices = ext_resp.get("choices", [])
-        if choices:
-            ext_answer = choices[0]["message"]["content"].strip()
-            log.info("External LLM Full Output Response: '%s'", ext_answer)
-            return ext_answer
-        else:
-            log.warning("External LLM returned empty choices list.")
-    except Exception as e:
-        log.error("External LLM call failed with error: %s", e)
-        
-    # Return local answer as fallback if external failed
-    log.info("Returning local answer as fallback (length=%d).", len(local_answer))
-    return local_answer
 
 def main():
     input_path, output_path = get_input_output_paths()
@@ -245,9 +209,14 @@ def main():
     results = {task.get("task_id", f"idx_{i}"): "" for i, task in enumerate(tasks)}
     write_results(results, output_path)
     
-    # 3. Start local llama-server (Crashes main if it fails to start)
-    log.info("Initializing local llama-server...")
-    local_llm_server.start_server(timeout=90)
+    # 3. Start local llama-server
+    try:
+        log.info("Initializing local llama-server...")
+        local_llm_server.start_server(timeout=90)
+        local_server_running = True
+    except Exception as e:
+        log.error("Local llama-server failed to start or crashed on startup: %s. Continuing with external LLM fallback routing.", e)
+        local_server_running = False
     
     # 4. Deduplicate tasks
     unique_groups = {}

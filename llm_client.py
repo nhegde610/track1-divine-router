@@ -13,9 +13,8 @@ def _post_request(url: str, headers: dict, payload: dict, timeout: int = 90, max
     """
     Core HTTP helper using standard urllib.request with exponential backoff retries.
     """
-    data = json.dumps(payload).encode("utf-8")
-    
     for attempt in range(1, max_retries + 1):
+        data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(url, data=data, headers=headers, method="POST")
         log.debug("Sending POST to %s (attempt %d/%d). Payload: %s", url, attempt, max_retries, list(payload.keys()))
         try:
@@ -30,6 +29,9 @@ def _post_request(url: str, headers: dict, payload: dict, timeout: int = 90, max
             except Exception:
                 pass
             log.warning("HTTPError %d on attempt %d: %s. Response body: %s", e.code, attempt, e.reason, err_body)
+            if e.code in (400, 422) and payload.pop("reasoning_effort", None) is not None:
+                log.info("Detected 400/422 error. Retrying without reasoning_effort immediately.")
+                continue
             if attempt == max_retries:
                 raise RuntimeError(f"HTTPError {e.code} on {url}: {err_body or e.reason}")
         except Exception as e:
@@ -79,7 +81,10 @@ def chat_external(model: str, messages: list, max_tokens: int = 150, temperature
     Does NOT request logprobs, but passes reasoning_effort if specified.
     """
     base_url = config.FIREWORKS_BASE_URL or "https://api.fireworks.ai/v1"
-    url = f"{base_url.rstrip('/')}/chat/completions"
+    # Tolerate BASE_URL as the API base (.../v1) OR the full endpoint
+    # (.../v1/chat/completions): only append the path if it isn't there.
+    b = base_url.rstrip("/")
+    #url = b if b.endswith("/chat/completions") else b + "/chat/completions"
     
     api_key = config.FIREWORKS_API_KEY
     if not api_key:
@@ -87,7 +92,8 @@ def chat_external(model: str, messages: list, max_tokens: int = 150, temperature
         
     headers = {
         "Content-Type": "application/json",
-        "Authorization": f"Bearer {api_key}"
+        "Authorization": f"Bearer {api_key}",
+        "User-Agent": "Divine/1.0"
     }
     
     payload = {
@@ -98,7 +104,7 @@ def chat_external(model: str, messages: list, max_tokens: int = 150, temperature
         payload["temperature"] = temperature
     if max_tokens is not None:
         payload["max_tokens"] = max_tokens
-        
+    
     if reasoning_effort is not None:
         payload["reasoning_effort"] = reasoning_effort
         

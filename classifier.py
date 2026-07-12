@@ -30,6 +30,14 @@ _WRITE_CODE = re.compile(
     r".{0,40}\b(function|method|class|program|script|code|routine|snippet)\b",
     re.IGNORECASE
 )
+_DEBUG_CODE = re.compile(
+    r"\b(buggy|bug|debug|fix|correct|wrong|broken|incorrect|error)\b"
+    r".{0,40}\b(code|program|script|function|method|snippet|routine)\b"
+    r"|\b(code|program|script|function|method|snippet|routine)\b"
+    r".{0,40}\b(buggy|bug|debug|fix|correct|wrong|broken|incorrect|error)\b",
+    re.IGNORECASE
+)
+
 
 # --- ordered keyword rules (first match wins) ------------------------------
 _RULES = [
@@ -74,6 +82,9 @@ def classify(prompt: str) -> str:
     log.debug("Classifying prompt: %s...", text[:100].replace('\n', ' '))
 
     # 1. Explicit code signals first.
+    if _DEBUG_CODE.search(text):
+        log.info("Prompt classified as 'code debugging' (matched _DEBUG_CODE)")
+        return "code debugging"
     if _WRITE_CODE.search(text):
         log.info("Prompt classified as 'code generation' (matched _WRITE_CODE)")
         return "code generation"
