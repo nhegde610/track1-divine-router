@@ -1,42 +1,82 @@
 [
   {
+    "task_id": "smoke-codegen-01",
+    "answer": "```python\ndef get_evens(nums):\n    return [n for n in nums if n % 2 == 0]\nassert get_evens([1, 2, 3, 4, 5]) == [2, 4]\n```"
+  },
+  {
+    "task_id": "smoke-codegen-02",
+    "answer": "```python\ndef is_palindrome(s):\n    t = ''.join(c.lower() for c in s if not c.isspace())\n    return t == t[::-1]\nassert is_palindrome('Never odd or even') is True\n```"
+  },
+  {
+    "task_id": "smoke-codegen-03",
+    "answer": "```python\ndef merge(a, b):\n    merged = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] < b[j]:\n            merged.append(a[i])\n            i += 1\n        else:\n            merged.append(b[j])\n            j += 1\n    merged.extend(a[i:])\n    merged.extend(b[j:])\n    return merged\nassert merge([3, 5], [1, 2]) == [1, 2, 3, 5]\n```"
+  },
+  {
+    "task_id": "smoke-debug-01",
+    "answer": "```python\ndef calculate_average(numbers):\n    total = 0\n    for number in numbers:\n        total += number\n    return total / len(numbers)\nassert calculate_average([1, 2, 3]) == 2.0\n```"
+  },
+  {
+    "task_id": "smoke-debug-02",
+    "answer": "Answer: The loop modifies the list it is iterating over, causing it to skip elements. Change it to:\n```python\nfor item in list(items):\n    if item == target:\n        items.remove(item)\n```\nThe original code fails because removing an item shifts the indices, skipping the element immediately following the removed one."
+  },
+  {
+    "task_id": "smoke-debug-03",
+    "answer": "```java\npublic int wordCount(String s) {\n    return (s == null ? 0 : s.split(\" \").length);\n}\nassert wordCount(null) == 0;\n```"
+  },
+  {
     "task_id": "smoke-factual-01",
-    "answer": "Answer: The three primary colors in the RGB model are Red, Green, and Blue. Displays use RGB because it is an additive model: mixing any combination of these three lights produces any color visible on the screen, whereas subtractive models require a white light source."
+    "answer": "Answer: HTTP transfers data in plain text, while HTTPS wraps the same protocol in TLS encryption, protecting the data from eavesdropping and tampering and authenticating the server with a certificate."
   },
   {
     "task_id": "smoke-factual-02",
-    "answer": ""
+    "answer": "Answer: Photosynthesis converts light energy, carbon dioxide, and water into glucose and oxygen, using chlorophyll. It is vital because it produces the oxygen we breathe and forms the base of most food chains."
   },
   {
-    "task_id": "smoke-factual-03",
-    "answer": "Answer: RAM is fast, volatile working memory used for active programs, while ROM is non-volatile read-only memory storing firmware needed to start the system."
+    "task_id": "smoke-logic-01",
+    "answer": "Answer: No, you cannot conclude this. The fact that some flowers fade quickly does not tell us anything about the subset of flowers called roses."
+  },
+  {
+    "task_id": "smoke-logic-02",
+    "answer": "Alice and Bob are both ruled out for the cat, so Alice must own the parrot.\nAnswer: Alice owns the parrot, Bob owns the dog, and Carol owns the cat."
+  },
+  {
+    "task_id": "smoke-logic-03",
+    "answer": "Answer: The weather is not rainy."
   },
   {
     "task_id": "smoke-math-01",
-    "answer": "Q1 sales: 2400 × 0.37 = 888. Remaining: 2400 - 888 = 1512.\nQ2: 1512 + 800 = 2312.\nQ3: 2312 - 640 = 1672.\nAnswer: 1672"
+    "answer": "Discounted price: $80 × 0.75 = $60. With 8% tax: $60 × 1.08 = $64.8.\nAnswer: 64.8"
   },
   {
     "task_id": "smoke-math-02",
-    "answer": "The ratio of sugar to cookies is 1/4. So 30 cookies need 7.5 cups. At $2.40 per cup, the cost is $18.00.\nAnswer: 18.0"
+    "answer": "Q2: $120,000 × 1.15 = $138000. Q3: $138000 × 0.9 = $124200.\nAnswer: 124200"
+  },
+  {
+    "task_id": "smoke-math-03",
+    "answer": "Daily pages: 12, 15, 18, 21, 24, 27, 30. Sum = 127.\nAnswer: 127"
   },
   {
     "task_id": "smoke-ner-01",
-    "answer": "date: March 15 2023\nperson: Sundar Pichai\norganization: Google\nlocation: Zurich\norganization: ETH Zurich"
+    "answer": "person: Tim Cook\norganization: Apple\nlocation: Austin\ndate: March 2026"
+  },
+  {
+    "task_id": "smoke-ner-02",
+    "answer": "person: Angela Merkel\norganization: Siemens\nlocation: Berlin\ndate: 12 January 2020"
   },
   {
     "task_id": "smoke-sentiment-01",
-    "answer": "positive"
+    "answer": "<|channel>\nSentiment: Mixed\nJustification: The review criticizes the delivery (delivery and box) but praises the headphones. The positive and negative points are stated factually without strong emotional language, so the overall feeling is balanced."
   },
   {
     "task_id": "smoke-sentiment-02",
-    "answer": "positive"
+    "answer": "Sentiment: negative.\n\nThe user criticizes the app for losing their playlists, which is a complaint about the service."
   },
   {
     "task_id": "smoke-summarize-01",
-    "answer": "However, concerns remain about model interpretability, data privacy, liability when errors occur, and the potential for algorithmic bias to worsen existing healthcare disparities. Regulatory frameworks are still catching up with the pace of deployment, creating uncertainty for healthcare providers and technology developers alike.'"
+    "answer": "The city council approved a new transit plan including three new bus rapid transit lines, funded through federal grants and a small sales tax. Construction is expected to begin next spring and will be funded through a combination of federal grants and a small increase in the local sales tax, though some residents raised concerns about construction noise."
   },
   {
     "task_id": "smoke-summarize-02",
-    "answer": "However, challenges persist around collaboration, company culture, and the blurring of personal and professional boundaries. Organisations are responding by investing in digital collaboration tools and rethinking office space as a hub for social and creative work rather than daily attendance.'"
+    "answer": "Researchers at the university announced a breakthrough in solid-state battery technology: a new design featuring a ceramic layer improves safety and allows the battery to charge to eighty percent in under fifteen minutes. The team cautioned that manufacturing the ceramic layer at scale remains a significant challenge, and commercial production is unlikely before the end of the decade."
   }
 ]

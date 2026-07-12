@@ -1,52 +1,102 @@
 [
-    {
-        "task_id": "smoke-factual-01",
-        "prompt": "Name the three primary colors in the RGB color model and briefly explain why displays use RGB instead of RYB",
-        "expected_category": "factual"
-    },
-    {
-        "task_id": "smoke-factual-02",
-        "prompt": "What is the difference between machine learning and deep learning? Briefly explain how each works.",
-        "expected_category": "factual"
-    },
-    {
-        "task_id": "smoke-factual-03",
-        "prompt": "Explain the difference between RAM and ROM in a computer. What is each type used for?",
-        "expected_category": "factual"
-    },
-    {
-        "task_id": "smoke-math-01",
-        "prompt": "A warehouse starts with 2,400 units. In Q1 it sells 37% of stock. In Q2 it restocks 800 units. In Q3 it sells 640 units. How many units remain at the end of Q3?",
-        "expected_category": "math"
-    },
-    {
-        "task_id": "smoke-math-02",
-        "prompt": "A recipe requires 3/4 cup of sugar for 12 cookies. How much sugar is needed for 30 cookies? If sugar costs $2.40 per cup, what is the total cost of sugar for 30 cookies?",
-        "expected_category": "math"
-    },
-    {
-        "task_id": "smoke-ner-01",
-        "prompt": "Extract all named entities from the following text and label each as PERSON, ORGANIZATION, LOCATION, or DATE: 'On March 15 2023, Sundar Pichai announced that Google would open a new AI research lab in Zurich, partnering with ETH Zurich to focus on large language model safety.'",
-        "expected_category": "ner"
-    },
-    {
-        "task_id": "smoke-sentiment-01",
-        "prompt": "Classify the sentiment of this customer review as Positive, Negative, or Neutral and give a one-sentence reason: 'The product arrived two days late and the packaging was damaged, but the item worked perfectly and customer support resolved my complaint within an hour.'",
-        "expected_category": "sentiment"
-    },
-    {
-        "task_id": "smoke-sentiment-02",
-        "prompt": "Classify the sentiment of this tweet as Positive, Negative, or Neutral and give a one-sentence reason: 'Just got my order. Box was dented and the manual was missing, but honestly the device itself is flawless and set up in under 5 minutes.'",
-        "expected_category": "sentiment"
-    },
-    {
-        "task_id": "smoke-summarize-01",
-        "prompt": "Summarize the following passage in exactly two sentences: 'Machine learning is increasingly deployed in healthcare for diagnosis, treatment planning, and patient monitoring. These systems analyse medical images, predict patient deterioration, and spot patterns in electronic health records that might be missed by human clinicians. However, concerns remain about model interpretability, data privacy, liability when errors occur, and the potential for algorithmic bias to worsen existing healthcare disparities. Regulatory frameworks are still catching up with the pace of deployment, creating uncertainty for healthcare providers and technology developers alike.'",
-        "expected_category": "summarize"
-    },
-    {
-        "task_id": "smoke-summarize-02",
-        "prompt": "Summarize the following passage in exactly three bullet points, each no longer than 15 words: 'Remote work has transformed how companies operate globally. Employees gain flexibility and reduced commute times, leading to reported improvements in work-life balance. However, challenges persist around collaboration, company culture, and the blurring of personal and professional boundaries. Organisations are responding by investing in digital collaboration tools and rethinking office space as a hub for social and creative work rather than daily attendance.'",
-        "expected_category": "summarize"
-    }
+  {
+    "task_id": "smoke-codegen-01",
+    "prompt": "Write a Python function that takes a list of integers and returns a new list containing only the even numbers, preserving their original order.",
+    "expected_category": "codegen"
+  },
+  {
+    "task_id": "smoke-codegen-02",
+    "prompt": "Write a function to check whether a given string is a palindrome, ignoring case and spaces.",
+    "expected_category": "codegen"
+  },
+  {
+    "task_id": "smoke-codegen-03",
+    "prompt": "Implement a function that merges two sorted lists into a single sorted list without using the built-in sort.",
+    "expected_category": "codegen"
+  },
+  {
+    "task_id": "smoke-debug-01",
+    "prompt": "Identify the problem in the code snippet and provide the corrected version.\nContext/Input: def calculate_average(numbers):\n    sum = 0\n    for number in numbers:\n        sum += numbers\n    return sum / len(numbers)",
+    "expected_category": "debug"
+  },
+  {
+    "task_id": "smoke-debug-02",
+    "prompt": "Fix the following buggy code and explain what was wrong:\nfor i in range(len(items)):\n    if items[i] == target:\n        items.remove(items[i])",
+    "expected_category": "debug"
+  },
+  {
+    "task_id": "smoke-debug-03",
+    "prompt": "The following Java method throws a NullPointerException. Identify the bug and provide a fix:\npublic int wordCount(String s) { return s.split(\" \").length; }",
+    "expected_category": "debug"
+  },
+  {
+    "task_id": "smoke-factual-01",
+    "prompt": "What is the difference between HTTP and HTTPS?",
+    "expected_category": "factual"
+  },
+  {
+    "task_id": "smoke-factual-02",
+    "prompt": "Explain how photosynthesis works and why it matters for life on Earth.",
+    "expected_category": "factual"
+  },
+  {
+    "task_id": "smoke-logic-01",
+    "prompt": "All roses are flowers. Some flowers fade quickly. Can we conclude that some roses fade quickly? Explain your reasoning.",
+    "expected_category": "logic"
+  },
+  {
+    "task_id": "smoke-logic-02",
+    "prompt": "Three friends — Alice, Bob, and Carol — each own a different pet: a cat, a dog, and a parrot. Alice does not own the dog. Bob is allergic to feathers. Carol owns the cat. Who owns which pet?",
+    "expected_category": "logic"
+  },
+  {
+    "task_id": "smoke-logic-03",
+    "prompt": "If it rains, the picnic is cancelled. The picnic was not cancelled. What can you logically conclude about the weather?",
+    "expected_category": "logic"
+  },
+  {
+    "task_id": "smoke-math-01",
+    "prompt": "A shirt costs $80 and is discounted by 25%. A sales tax of 8% is then applied to the discounted price. Calculate the final price.",
+    "expected_category": "math"
+  },
+  {
+    "task_id": "smoke-math-02",
+    "prompt": "A company earned $120,000 in Q1. Revenue grew 15% in Q2 and then fell 10% in Q3. How much revenue did the company earn in Q3?",
+    "expected_category": "math"
+  },
+  {
+    "task_id": "smoke-math-03",
+    "prompt": "Tom reads 12 pages on day one and increases his pace by 3 pages every day after. How many pages in total will he have read after 7 days?",
+    "expected_category": "math"
+  },
+  {
+    "task_id": "smoke-ner-01",
+    "prompt": "Extract the named entities from this text: Tim Cook announced that Apple will open a new campus in Austin, Texas in March 2026.",
+    "expected_category": "ner"
+  },
+  {
+    "task_id": "smoke-ner-02",
+    "prompt": "Identify and extract all named entities (Person, Organization, Location, Date) from the text: Angela Merkel met with representatives of Siemens in Berlin on 12 January 2020 to discuss energy policy.",
+    "expected_category": "ner"
+  },
+  {
+    "task_id": "smoke-sentiment-01",
+    "prompt": "Classify the sentiment of this review and justify your answer: \"The delivery took two weeks and the box arrived crushed, but honestly the headphones inside sound incredible.\"",
+    "expected_category": "sentiment"
+  },
+  {
+    "task_id": "smoke-sentiment-02",
+    "prompt": "Label the sentiment (positive, negative, or neutral) of the following tweet and explain why: \"So the app updated again and now I can't find any of my playlists. Great job, guys.\"",
+    "expected_category": "sentiment"
+  },
+  {
+    "task_id": "smoke-summarize-01",
+    "prompt": "Provide a concise summary of the following text:\nThe city council voted on Tuesday to approve the new transit plan. The plan includes three new bus rapid transit lines and extends the light rail to the airport. Construction is expected to begin next spring and will be funded through a combination of federal grants and a small increase in the local sales tax. Officials said the first line should open to riders within four years, though some residents raised concerns about construction noise and disruptions to existing routes during the build-out period.",
+    "expected_category": "summarize"
+  },
+  {
+    "task_id": "smoke-summarize-02",
+    "prompt": "Summarize the following in two sentences:\nResearchers at the university announced a breakthrough in solid-state battery technology that could double the range of electric vehicles. The new design replaces the liquid electrolyte with a ceramic material, which improves safety by eliminating the risk of fire and allows the battery to charge to eighty percent capacity in under fifteen minutes. The team cautioned that manufacturing the ceramic layer at scale remains a significant challenge, and commercial production is unlikely before the end of the decade. Several automakers have already expressed interest in licensing the technology, and the university has filed patents in the United States, Europe, and Japan.",
+    "expected_category": "summarize"
+  }
 ]

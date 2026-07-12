@@ -23,23 +23,29 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libgomp1 curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy the compiled llama-server binary
-COPY --from=llama-build /llama.cpp/build/bin/llama-server /usr/local/bin/llama-server
+# Copy the compiled llama-server binary to /app/llama-server
+COPY --from=llama-build /llama.cpp/build/bin/llama-server /app/llama-server
+RUN chmod +x /app/llama-server
 
 # Copy requirements and install python dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
-    && python -c "import nltk; nltk.download('punkt'); nltk.download('punkt_tab')"
+    && python -c "import nltk; nltk.download('punkt'); nltk.download('punkt_tab')" \
+    && python -m textblob.download_corpora
 
 # Copy local model weights
 COPY gemma-4-e2b-it.Q4_K_M.gguf /app/gemma-4-e2b-it.Q4_K_M.gguf
 
-# Copy application modules
+# Copy only the relevant application modules
 COPY config.py prompts_config.py classifier.py vader_sentiment.py \
      sentiment_analyzer.py text_summarizer.py perplexity.py \
-     local_llm_server.py llm_client.py evaluator.py main.py ./
+     local_llm_server.py llm_client.py gemma_parser.py evaluator.py main.py ./
 
-# Make sure we point config to correct location if needed (default in config is relative)
+# Copy input and create output directories
+COPY input ./input
+RUN mkdir -p ./output
+
+# Make sure we point config to correct location (default in config is relative)
 ENV LOCAL_MODEL_PATH=/app/gemma-4-e2b-it.Q4_K_M.gguf
 ENV LOCAL_LLM_URL=http://127.0.0.1:8080/v1
 

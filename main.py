@@ -94,19 +94,14 @@ def solve(prompt: str, category: str) -> str:
     """
     log.info("Processing task: category='%s'", category)
     
-    # 1. Sentiment Classification: TextBlob local path
-    if category == "Sentiment Classification":
-        sentiment = sentiment_analyzer.get_sentiment(prompt)
-        log.info("Sentiment task resolved locally by TextBlob: %s", sentiment)
-        return sentiment
+    # 1. Sentiment Classification: Route through LLM instead of TextBlob
+    # if category == "Sentiment Classification":
+    #     sentiment = sentiment_analyzer.get_sentiment(prompt)
+    #     log.info("Sentiment task resolved locally by TextBlob: %s", sentiment)
+    #     return sentiment
         
-    # 2. text summarization: TextRank local path
-    if category == "text summarization":
-        summary = text_summarizer.summarize(prompt)
-        if summary and evaluator.evaluate(category, prompt, summary):
-            log.info("Summarization task resolved locally by TextRank.")
-            return summary
-        log.info("Local TextRank summarization failed evaluation gate. Falling through to LLM.")
+    # 2. text summarization: handled by local LLM first, fallback to TextRank
+    # (We bypass immediate TextRank resolution here and try local LLM first in step 3)
 
     # Get prompts and parameters
     sys_prompt = prompts_config.SYSTEM_PROMPTS.get(category, "")
@@ -134,8 +129,8 @@ def solve(prompt: str, category: str) -> str:
         local_resp = llm_client.chat_local(
             model=config.LOCAL_MODEL_PATH,
             messages=messages,
-            max_tokens=max_tokens,
-            temperature=temperature
+            max_tokens=None,
+            temperature=None
         )
         
         choices = local_resp.get("choices", [])
@@ -143,37 +138,52 @@ def solve(prompt: str, category: str) -> str:
             local_answer = choices[0]["message"]["content"].strip()
             log.info("Local LLM Full Output Response: '%s'", local_answer)
             
-            # Compute perplexity (only for local LLM)
-            perp = perplexity.calculate_perplexity(local_resp)
-            
-            # Check perplexity threshold
-            if perp > config.HIGH_PERPLEXITY_THRESHOLD:
-                log.warning("Local LLM perplexity (%.4f) exceeds threshold (%.1f). Flagging as failed.", 
-                            perp, config.HIGH_PERPLEXITY_THRESHOLD)
-                local_failed = True
-            else:
-                # Check evaluator format check
-                if evaluator.evaluate(category, prompt, local_answer):
-                    log.info("Local LLM answer successfully passed evaluator gate.")
-                    return local_answer
-                elif evaluator.needs_answer_prefix(category, local_answer):
-                    modified_answer = "Answer: " + local_answer
-                    log.info("Local LLM perplexity (%.4f) is below threshold, but evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.", perp)
-                    if evaluator.evaluate(category, prompt, modified_answer):
-                        log.info("Modified local LLM answer successfully passed evaluator gate.")
-                        return modified_answer
-                    else:
-                        log.warning("Modified local LLM answer failed evaluator gate.")
-                        local_failed = True
+            # Check evaluator format check
+            if evaluator.evaluate(category, prompt, local_answer):
+                log.info("Local LLM answer successfully passed evaluator gate.")
+                return local_answer
+            elif evaluator.needs_answer_prefix(category, local_answer):
+                modified_answer = "Answer: " + local_answer
+                log.info("Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.")
+                if evaluator.evaluate(category, prompt, modified_answer):
+                    log.info("Modified local LLM answer successfully passed evaluator gate.")
+                    return modified_answer
                 else:
-                    log.warning("Local LLM answer failed evaluator gate.")
+                    log.warning("Modified local LLM answer failed evaluator gate.")
                     local_failed = True
+            else:
+                log.warning("Local LLM answer failed evaluator gate.")
+                local_failed = True
         else:
             log.warning("Local LLM returned empty choices list.")
             local_failed = True
     except Exception as e:
         log.error("Local LLM call failed with error: %s", e)
         local_failed = True
+
+    # 3.5 Fallback to TextRank for summarization tasks if local LLM fails
+    if local_failed and category == "text summarization":
+        log.info("Local LLM failed for text summarization. Falling back to TextRank...")
+        try:
+            summary = text_summarizer.summarize(prompt)
+            if summary and evaluator.evaluate(category, prompt, summary):
+                log.info("Summarization task resolved by fallback to TextRank.")
+                return summary
+            log.warning("Fallback TextRank summarization failed evaluator gate.")
+        except Exception as e:
+            log.error("Fallback TextRank summarization raised an error: %s", e)
+
+    # 3.6 Fallback to TextBlob for sentiment analysis if local LLM fails
+    if local_failed and category == "Sentiment Classification":
+        log.info("Local LLM failed for sentiment classification. Falling back to TextBlob...")
+        try:
+            sentiment = sentiment_analyzer.get_sentiment(prompt)
+            if sentiment and evaluator.evaluate(category, prompt, sentiment):
+                log.info("Sentiment task resolved by fallback to TextBlob: %s", sentiment)
+                return sentiment
+            log.warning("Fallback TextBlob sentiment failed evaluator gate.")
+        except Exception as e:
+            log.error("Fallback TextBlob sentiment raised an error: %s", e)
 
     # 4. External LLM Escalation
     # Choose external model: code categories use kimi-k2p7-code, others use gemma-4-31b-it

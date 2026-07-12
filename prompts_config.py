@@ -15,9 +15,7 @@ SYSTEM_PROMPTS = {
     "mathematical reasoning": (
         "Solve briefly. End with 'Answer: <number>'."
     ),
-    "Sentiment Classification": (
-        "Start with Positive/Negative/Neutral, then a short reason."
-    ),
+    "Sentiment Classification": "",
     "text summarization": (
         "Output summary only. Strictly obey limits. No preamble or prefixes."
     ),
@@ -87,11 +85,15 @@ LLAMA_SERVER_FLAGS = {
     "--host": "127.0.0.1",
     "--port": "8080",
     "--no-webui": None,
-    "--reasoning-budget": "0",
-    "--temp": "0.0",
-    "--top-k": "1",
-    "--top-p": "1.0",
+    "--reasoning-budget": "2048",
+    "--reasoning": "on",
+    "--temp": "1.0",
+    "--top-k": "64",
+    "--top-p": "0.95",
     "--seed": "42"
 }
 
 log.info("Prompts and parameters configured for %d categories.", len(SYSTEM_PROMPTS))
+
+# Local llama-server completion API URL
+LOCAL_COMPLETION_URL = config.LOCAL_LLM_URL.replace("/v1", "").rstrip("/") + "/completion"

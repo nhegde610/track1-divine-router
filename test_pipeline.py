@@ -89,3 +89,171 @@ def test_evaluator_math():
     ans_float = "At $2.40 per cup, the cost is $18.00.\nAnswer: 18.0"
     assert evaluator.evaluate("mathematical reasoning", "prompt", ans_float) is True
 
+
+def test_chat_local_none_params(monkeypatch):
+    import llm_client
+    
+    payloads = []
+    def mock_post_request(url, headers, payload, timeout=90, max_retries=3):
+        payloads.append(payload)
+        # return a dict mapping OpenAI expected choices or compatible response
+        return {"choices": [{"message": {"content": "dummy"}}]}
+        
+    monkeypatch.setattr(llm_client, "_post_request", mock_post_request)
+    
+    # Call chat_local with None values
+    llm_client.chat_local(model="test_model", messages=[], max_tokens=None, temperature=None)
+    
+    assert len(payloads) == 1
+    payload = payloads[0]
+    assert "n_predict" not in payload
+    assert "temperature" not in payload
+    
+    # Call with non-None values
+    llm_client.chat_local(model="test_model", messages=[], max_tokens=100, temperature=0.5)
+    assert len(payloads) == 2
+    payload_2 = payloads[1]
+    assert payload_2["n_predict"] == 100
+    assert payload_2["temperature"] == 0.5
+
+
+def test_gemma_parser_format_prompt():
+    import gemma_parser
+    messages = [
+        {"role": "system", "content": "You are helpful."},
+        {"role": "user", "content": "Hello"},
+        {"role": "assistant", "content": "Hi there!"},
+        {"role": "user", "content": "How are you?"}
+    ]
+    
+    # Test with thinking enabled
+    prompt_with_think = gemma_parser.format_gemma_4_prompt(messages, enable_thinking=True)
+    assert "<|turn>system\n<|think|>\nYou are helpful.\n<turn|>" in prompt_with_think
+    assert "<|turn>user\nHello<turn|>" in prompt_with_think
+    assert "<|turn>model\nHi there!<turn|>" in prompt_with_think
+    assert "<|turn>user\nHow are you?<turn|>" in prompt_with_think
+    assert prompt_with_think.endswith("<|turn>model\n")
+
+    # Test with thinking disabled
+    prompt_no_think = gemma_parser.format_gemma_4_prompt(messages, enable_thinking=False)
+    assert "<|turn>system\nYou are helpful.\n<turn|>" in prompt_no_think
+    assert "<|think|>" not in prompt_no_think
+    
+    # Test without system message
+    messages_no_sys = [
+        {"role": "user", "content": "Hello"}
+    ]
+    prompt_no_sys = gemma_parser.format_gemma_4_prompt(messages_no_sys, enable_thinking=False)
+    assert "<|turn>system" not in prompt_no_sys
+    assert "<|turn>user\nHello<turn|>\n<|turn>model\n" in prompt_no_sys
+
+
+def test_gemma_parser_parse_output():
+    import gemma_parser
+    
+    # Case 1: Channel thought tags
+    text_1 = "<|channel>thought\nThinking hard...\n<channel|>\nHello, user!"
+    res_1 = gemma_parser.parse_gemma_4_output(text_1)
+    assert res_1["reasoning_content"] == "Thinking hard..."
+    assert res_1["content"] == "Hello, user!"
+    
+    # Case 2: Think tag
+    text_2 = "<|think|>\nStill thinking...\n<turn|>\nHi there"
+    res_2 = gemma_parser.parse_gemma_4_output(text_2)
+    assert res_2["reasoning_content"] == "Still thinking..."
+    assert res_2["content"] == "Hi there"
+    
+    # Case 3: Markdown thought tags
+    text_3 = "<thought>\nThought text\n</thought>\nAnswer text"
+    res_3 = gemma_parser.parse_gemma_4_output(text_3)
+    assert res_3["reasoning_content"] == "Thought text"
+    assert res_3["content"] == "Answer text"
+    
+    # Case 4: No thought tags
+    text_4 = "Straight answer only."
+    res_4 = gemma_parser.parse_gemma_4_output(text_4)
+    assert res_4["reasoning_content"] is None
+    assert res_4["content"] == "Straight answer only."
+    
+    # Case 5: Unfinished thought
+    text_5 = "<|channel>thought\nStarted thinking but cut off..."
+    res_5 = gemma_parser.parse_gemma_4_output(text_5)
+    assert res_5["reasoning_content"] == "Started thinking but cut off..."
+    assert res_5["content"] == "Started thinking but cut off..."
+
+    # Case 6: Channel variation with model closing tag
+    text_6 = "<|channel>\nSentiment: Positive\nReason: ...\nmodel\nActual answer here."
+    res_6 = gemma_parser.parse_gemma_4_output(text_6)
+    assert res_6["reasoning_content"] == "Sentiment: Positive\nReason: ..."
+    assert res_6["content"] == "Actual answer here."
+
+
+def test_gemma_parser_map_completion():
+    import gemma_parser
+    raw_response = {
+        "model": "gemma-4",
+        "tokens_evaluated": 15,
+        "tokens_predicted": 25,
+        "logprobs": {
+            "tokens": [" Paris"],
+            "token_logprobs": [-0.5314],
+            "top_logprobs": [
+                {" Paris": -0.5314, " Lyon": -2.7322}
+            ]
+        }
+    }
+    parsed = {
+        "reasoning_content": "Thought text",
+        "content": "Paris"
+    }
+    
+    mapped = gemma_parser.map_completion_to_openai(raw_response, parsed)
+    assert mapped["object"] == "chat.completion"
+    assert mapped["usage"]["prompt_tokens"] == 15
+    assert mapped["usage"]["completion_tokens"] == 25
+    choice = mapped["choices"][0]
+    assert choice["message"]["role"] == "assistant"
+    assert choice["message"]["content"] == "Paris"
+    assert choice["message"]["reasoning_content"] == "Thought text"
+    
+    # Check logprobs content mapping
+    lp_content = choice["logprobs"]["content"]
+    assert len(lp_content) == 1
+    assert lp_content[0]["token"] == " Paris"
+    assert lp_content[0]["logprob"] == -0.5314
+    top_lp = lp_content[0]["top_logprobs"]
+    # Dictsort guarantees Lyon is second because L is before P (or depending on sort, let's just search)
+    tokens = [t["token"] for t in top_lp]
+    assert " Paris" in tokens
+    assert " Lyon" in tokens
+
+    # Test native completion_probabilities format
+    raw_response_native = {
+        "model": "gemma-4",
+        "tokens_evaluated": 10,
+        "tokens_predicted": 20,
+        "completion_probabilities": [
+            {
+                "content": " Paris",
+                "probs": [
+                    {"prob": 0.5877, "tok_str": " Paris"},
+                    {"prob": 0.065, "tok_str": " Lyon"}
+                ]
+            }
+        ]
+    }
+    mapped_native = gemma_parser.map_completion_to_openai(raw_response_native, parsed)
+    assert mapped_native["object"] == "chat.completion"
+    choice_native = mapped_native["choices"][0]
+    lp_content_native = choice_native["logprobs"]["content"]
+    assert len(lp_content_native) == 1
+    assert lp_content_native[0]["token"] == " Paris"
+    import math
+    assert abs(lp_content_native[0]["logprob"] - math.log(0.5877)) < 1e-5
+    top_lp_native = lp_content_native[0]["top_logprobs"]
+    tokens_native = [t["token"] for t in top_lp_native]
+    assert " Paris" in tokens_native
+    assert " Lyon" in tokens_native
+
+
+

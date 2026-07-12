@@ -4,6 +4,8 @@ import urllib.error
 import time
 import logging
 import config
+import prompts_config
+import gemma_parser
 
 log = logging.getLogger("router.llm_client")
 
@@ -42,24 +44,34 @@ def _post_request(url: str, headers: dict, payload: dict, timeout: int = 90, max
 
 def chat_local(model: str, messages: list, max_tokens: int = 150, temperature: float = 0.0) -> dict:
     """
-    Make a POST request to local llama.cpp OpenAI-compatible API.
-    Request logprobs to compute local perplexity.
+    Make a POST request to local llama.cpp completion API using custom Gemma 4 templating and parsing.
     """
-    url = f"{config.LOCAL_LLM_URL.rstrip('/')}/chat/completions"
+    url = prompts_config.LOCAL_COMPLETION_URL
     headers = {"Content-Type": "application/json"}
     
+    # 1. Format the raw prompt using Gemma 4 chat template
+    prompt = gemma_parser.format_gemma_4_prompt(messages)
+    
+    # 2. Build completion payload
     payload = {
-        "model": model,
-        "messages": messages,
-        "temperature": temperature,
-        "logprobs": True,
-        "top_logprobs": 5
+        "prompt": prompt,
+        "n_probs": 5
     }
+    if temperature is not None:
+        payload["temperature"] = temperature
     if max_tokens is not None:
-        payload["max_tokens"] = max_tokens
+        payload["n_predict"] = max_tokens
         
-    log.info("Making local LLM call to model '%s' (requesting logprobs)", model)
-    return _post_request(url, headers, payload)
+    log.info("Making local LLM call to model '%s' via /completion endpoint (requesting logprobs via n_probs)", model)
+    raw_response = _post_request(url, headers, payload)
+    
+    # 3. Parse reasoning content and final answer
+    raw_text = raw_response.get("content", "")
+    parsed_output = gemma_parser.parse_gemma_4_output(raw_text)
+    
+    # 4. Map the completion response back to standard OpenAI chat completion format
+    mapped_response = gemma_parser.map_completion_to_openai(raw_response, parsed_output)
+    return mapped_response
 
 def chat_external(model: str, messages: list, max_tokens: int = 150, temperature: float = 0.0, reasoning_effort: str = None) -> dict:
     """
@@ -80,9 +92,10 @@ def chat_external(model: str, messages: list, max_tokens: int = 150, temperature
     
     payload = {
         "model": model,
-        "messages": messages,
-        "temperature": temperature
+        "messages": messages
     }
+    if temperature is not None:
+        payload["temperature"] = temperature
     if max_tokens is not None:
         payload["max_tokens"] = max_tokens
         
