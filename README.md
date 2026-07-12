@@ -38,6 +38,14 @@ graph TD
 
 ---
 
+## 🎥 Visual Assets & Documentation
+
+To assist with onboarding and system understanding, the repository contains the following technical documentation assets:
+- **[Codebase Flow Animation (codebase_flow.mp4)](codebase_flow.mp4)**: An animated lifecycle video showing how tasks flow through the classifier, the local GGUF server, validation gates, and external fallbacks/escalations.
+- **[Codebase Technical Specification (codebase_overview.pdf)](codebase_overview.pdf)**: A high-fidelity PDF report detailing the router's architecture, design tradeoffs, execution budget constraints, and evaluation logic.
+
+---
+
 ## ✨ Key Features
 
 - **Offline-First local Inference:** Spawns a background `llama-server` process running a quantized model (`gemma-4-e2b-it.Q4_K_M.gguf`) with custom parameters and templating logic.
@@ -81,7 +89,9 @@ graph TD
 │   ├── sentiment_fallback.py   # Sentiment classification via TextBlob
 │   └── summarization_fallback.py # Text summarization via Sumy's LSA Summarizer
 ├── requirements.txt            # System dependencies
-└── test_pipeline.py            # Comprehensive pytest suite
+├── test_pipeline.py            # Comprehensive pytest suite
+├── codebase_flow.mp4           # Animated video demonstrating codebase routing flow
+└── codebase_overview.pdf       # Technical documentation and system architecture specification PDF
 ```
 
 ---
