@@ -9,7 +9,7 @@ import gemma_parser
 
 log = logging.getLogger("router.llm_client")
 
-def _post_request(url: str, headers: dict, payload: dict, timeout: int = 90, max_retries: int = 3) -> dict:
+def _post_request(url: str, headers: dict, payload: dict, timeout: int = 90, max_retries: int = 3, retry_delay: float = None) -> dict:
     """
     Core HTTP helper using standard urllib.request with exponential backoff retries.
     """
@@ -37,8 +37,8 @@ def _post_request(url: str, headers: dict, payload: dict, timeout: int = 90, max
             if attempt == max_retries:
                 raise RuntimeError(f"Failed to post to {url} after {max_retries} attempts: {e}")
                 
-        # Wait with backoff before retry
-        backoff_sec = attempt * 2.0
+        # Wait before retry
+        backoff_sec = retry_delay if retry_delay is not None else (attempt * 2.0)
         log.info("Retrying in %.1fs...", backoff_sec)
         time.sleep(backoff_sec)
 
@@ -103,4 +103,4 @@ def chat_external(model: str, messages: list, max_tokens: int = 150, temperature
         payload["reasoning_effort"] = reasoning_effort
         
     log.info("Making external LLM call to model '%s' at %s (reasoning_effort=%s)", model, url, reasoning_effort)
-    return _post_request(url, headers, payload)
+    return _post_request(url, headers, payload, timeout=120, max_retries=3, retry_delay=10.0)

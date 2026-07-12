@@ -61,22 +61,108 @@ def test_evaluator_factual():
     assert evaluator.evaluate("factual information", "prompt", "Answer: This is a correct fact.") is True
     assert evaluator.evaluate("factual information", "prompt", "This contains Answer: inside.") is True
     assert evaluator.evaluate("factual information", "prompt", "This is missing the target.") is False
+    assert evaluator.evaluate("factual information", "prompt", "ans: This is correct.") is True
+    assert evaluator.evaluate("factual information", "prompt", "answer- This is correct.") is True
+    assert evaluator.evaluate("factual information", "prompt", "answer? This is correct.") is True
+    assert evaluator.evaluate("factual information", "prompt", "Answer:") is False
+    assert evaluator.evaluate("factual information", "prompt", "ans:    ") is False
+
+def test_evaluator_logic():
+    assert evaluator.evaluate("logical/deductive reasoning", "prompt", "Answer: This is logic.") is True
+    assert evaluator.evaluate("logical/deductive reasoning", "prompt", "ans: This is logic.") is True
+    assert evaluator.evaluate("logical/deductive reasoning", "prompt", "answer- This is logic.") is True
+    assert evaluator.evaluate("logical/deductive reasoning", "prompt", "answer? This is logic.") is True
+    assert evaluator.evaluate("logical/deductive reasoning", "prompt", "No target here.") is False
+    assert evaluator.evaluate("logical/deductive reasoning", "prompt", "Answer:") is False
+    assert evaluator.evaluate("logical/deductive reasoning", "prompt", "ans-   ") is False
 
 def test_evaluator_code():
+    # 1. Python Code Blocks
+    # Labeled python block - passes if compiles
     code_pass = "```python\ndef foo():\n    return 42\n```"
     assert evaluator.evaluate("code generation", "prompt", code_pass) is True
+    
+    # Labeled python block - fails if it does not compile
     code_fail = "```python\ndef foo()\n    return 42\n```"  # Syntax error
     assert evaluator.evaluate("code generation", "prompt", code_fail) is False
+
+    # Unlabeled python block - passes if compiles (recognized via python indicators)
+    code_unlabeled_pass = "```\ndef foo():\n    return 42\n```"
+    assert evaluator.evaluate("code generation", "prompt", code_unlabeled_pass) is True
+
+    # Unlabeled python block - fails if it doesn't compile (recognized via python indicators)
+    code_unlabeled_fail = "```\ndef foo()\n    return 42\n```"
+    assert evaluator.evaluate("code generation", "prompt", code_unlabeled_fail) is False
+
+    # 2. Other Languages (using Tree-sitter)
+    # Labeled JS block - passes if valid JS
+    code_js_pass = "```javascript\nconst x = 10;\nfunction bar() {\n  return x;\n}\n```"
+    assert evaluator.evaluate("code generation", "prompt", code_js_pass) is True
+
+    # Labeled JS block - fails if invalid JS (syntax error)
+    code_js_fail = "```javascript\nconst x =\n```"
+    assert evaluator.evaluate("code generation", "prompt", code_js_fail) is False
+
+    # Labeled C++ block - passes if valid C++
+    code_cpp_pass = "```cpp\n#include <iostream>\nint main() {\n    return 0;\n}\n```"
+    assert evaluator.evaluate("code generation", "prompt", code_cpp_pass) is True
+
+    # Labeled C++ block - fails if invalid C++
+    code_cpp_fail = "```cpp\nint main(\n```"
+    assert evaluator.evaluate("code generation", "prompt", code_cpp_fail) is False
+
+    # 3. Undetermined Language (Fails)
+    # Unlabeled non-python block - fails since it has no python indicators and cannot determine language
+    code_unlabeled_js = "```\nlet x = 10;\nfunction bar() {\n  return x;\n}\n```"
+    assert evaluator.evaluate("code generation", "prompt", code_unlabeled_js) is False
+
+    # Labeled text block - fails because it is TextLexer (unable to determine language)
+    code_text = "```text\nJust plain text information.\n```"
+    assert evaluator.evaluate("code generation", "prompt", code_text) is False
+
+    # Generic text that defaults to TextLexer - fails
+    code_generic = "```\njust some random words without any syntax structure\n```"
+    assert evaluator.evaluate("code generation", "prompt", code_generic) is False
+
+    # 4. Unsupported Language (Passes by default)
+    # SQL block - passes since SQL parser is not in tree-sitter-languages (falls back to True)
+    code_sql = "```sql\nSELECT name FROM users WHERE id = 1;\n```"
+    assert evaluator.evaluate("code generation", "prompt", code_sql) is True
+
+    # 5. Empty and None cases
+    # Empty code block - fails
+    code_empty = "```python\n```"
+    assert evaluator.evaluate("code generation", "prompt", code_empty) is False
+
+    # No code block - fails
+    code_none = "This is just text explaining how it works."
+    assert evaluator.evaluate("code generation", "prompt", code_none) is False
 
 def test_evaluator_math():
     # Last sentence has digits, exactly 1 number sequence
     ans1 = "Step 1: 10 + 15 = 25.\nAnswer: 25."
     assert evaluator.evaluate("mathematical reasoning", "prompt", ans1) is True
     
-    # Last sentence has digits, but more than 1 number sequence (fails)
+    # Last sentence has digits, and more than 1 number sequence (now passes using last number fallback)
     ans2 = "The results are 25 and 30."
-    assert evaluator.evaluate("mathematical reasoning", "prompt", ans2) is False
+    assert evaluator.evaluate("mathematical reasoning", "prompt", ans2) is True
     
+    # Last sentence has digits, and more than 1 number sequence, but has explicit Answer prefix
+    ans2_pref = "Answer: 25 since 20 + 5 = 25."
+    assert evaluator.evaluate("mathematical reasoning", "prompt", ans2_pref) is True
+    
+    # Prefix variant tests: ans:, answer-, answer?, ans-, ans?
+    assert evaluator.evaluate("mathematical reasoning", "prompt", "ans: 25 since 20 + 5 = 25.") is True
+    assert evaluator.evaluate("mathematical reasoning", "prompt", "answer- 25 since 20 + 5 = 25.") is True
+    assert evaluator.evaluate("mathematical reasoning", "prompt", "answer? 25 since 20 + 5 = 25.") is True
+    assert evaluator.evaluate("mathematical reasoning", "prompt", "ans- 25 since 20 + 5 = 25.") is True
+    assert evaluator.evaluate("mathematical reasoning", "prompt", "ans? 25 since 20 + 5 = 25.") is True
+
+    # Skipping intermediate characters:
+    assert evaluator.evaluate("mathematical reasoning", "prompt", "Answer of the calculation: 25.5 since 20 + 5.5 = 25.5") is True
+    assert evaluator.evaluate("mathematical reasoning", "prompt", "the answer should be 42 since 40 + 2 = 42") is True
+    assert evaluator.evaluate("mathematical reasoning", "prompt", "ans: the value is -12 since -10 - 2 = -12") is True
+
     # Last sentence has no digits, but second-to-last sentence has digits and exactly 1 sequence
     ans3 = "The result is 42.\nTherefore, we are finished."
     assert evaluator.evaluate("mathematical reasoning", "prompt", ans3) is True
@@ -86,8 +172,35 @@ def test_evaluator_math():
     assert evaluator.evaluate("mathematical reasoning", "prompt", ans4) is False
 
     # Last sentence has digits, exactly 1 number sequence (floating point / negative check)
-    ans_float = "At $2.40 per cup, the cost is $18.00.\nAnswer: 18.0"
+    ans_float = "At $2.40 per cup, the cost is $18.00.\nAnswer: -18.0"
     assert evaluator.evaluate("mathematical reasoning", "prompt", ans_float) is True
+
+
+def test_evaluator_ner():
+    prompt = "Angela Merkel met with representatives of Siemens in Berlin on 12 January 2020."
+    
+    # 1. Exact match
+    ans1 = "person: Angela Merkel\norganization: Siemens\nlocation: Berlin\ndate: 12 January 2020"
+    passed, corrected = evaluator.evaluate_and_correct("named entity recognition", prompt, ans1)
+    assert passed is True
+    assert corrected == ans1
+    
+    # 2. Case variations and label mapping
+    ans2 = "Person Name: angela merkel\nOrg: siemens\nLoc: berlin\nDate: 12 january 2020"
+    passed, corrected = evaluator.evaluate_and_correct("named entity recognition", prompt, ans2)
+    assert passed is True
+    assert "person: Angela Merkel" in corrected
+    assert "organization: Siemens" in corrected
+    assert "location: Berlin" in corrected
+    assert "date: 12 January 2020" in corrected
+    
+    # 3. Typos and markdown formatting
+    ans3 = "- person: **Angela Merkl**\n- org: Siemens Corp"
+    passed, corrected = evaluator.evaluate_and_correct("named entity recognition", prompt, ans3)
+    assert passed is True
+    assert "person: Angela Merkel" in corrected
+    assert "organization: Siemens" in corrected
+
 
 
 def test_chat_local_none_params(monkeypatch):

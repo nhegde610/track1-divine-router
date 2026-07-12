@@ -6,3 +6,4 @@ gemma-4-e2b-it.Q4_K_M.gguf
 llama-server
 *.tmp
 *.pyc
+uv

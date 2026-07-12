@@ -10,7 +10,6 @@ import traceback
 import config
 import prompts_config
 import classifier
-import vader_sentiment
 import sentiment_analyzer
 import text_summarizer
 import perplexity
@@ -139,15 +138,17 @@ def solve(prompt: str, category: str) -> str:
             log.info("Local LLM Full Output Response: '%s'", local_answer)
             
             # Check evaluator format check
-            if evaluator.evaluate(category, prompt, local_answer):
+            passed, corrected_ans = evaluator.evaluate_and_correct(category, prompt, local_answer)
+            if passed:
                 log.info("Local LLM answer successfully passed evaluator gate.")
-                return local_answer
+                return corrected_ans
             elif evaluator.needs_answer_prefix(category, local_answer):
                 modified_answer = "Answer: " + local_answer
                 log.info("Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.")
-                if evaluator.evaluate(category, prompt, modified_answer):
+                passed, corrected_mod_ans = evaluator.evaluate_and_correct(category, prompt, modified_answer)
+                if passed:
                     log.info("Modified local LLM answer successfully passed evaluator gate.")
-                    return modified_answer
+                    return corrected_mod_ans
                 else:
                     log.warning("Modified local LLM answer failed evaluator gate.")
                     local_failed = True
@@ -166,9 +167,10 @@ def solve(prompt: str, category: str) -> str:
         log.info("Local LLM failed for text summarization. Falling back to TextRank...")
         try:
             summary = text_summarizer.summarize(prompt)
-            if summary and evaluator.evaluate(category, prompt, summary):
+            passed, corrected_summary = evaluator.evaluate_and_correct(category, prompt, summary)
+            if summary and passed:
                 log.info("Summarization task resolved by fallback to TextRank.")
-                return summary
+                return corrected_summary
             log.warning("Fallback TextRank summarization failed evaluator gate.")
         except Exception as e:
             log.error("Fallback TextRank summarization raised an error: %s", e)
@@ -178,9 +180,10 @@ def solve(prompt: str, category: str) -> str:
         log.info("Local LLM failed for sentiment classification. Falling back to TextBlob...")
         try:
             sentiment = sentiment_analyzer.get_sentiment(prompt)
-            if sentiment and evaluator.evaluate(category, prompt, sentiment):
-                log.info("Sentiment task resolved by fallback to TextBlob: %s", sentiment)
-                return sentiment
+            passed, corrected_sentiment = evaluator.evaluate_and_correct(category, prompt, sentiment)
+            if sentiment and passed:
+                log.info("Sentiment task resolved by fallback to TextBlob: %s", corrected_sentiment)
+                return corrected_sentiment
             log.warning("Fallback TextBlob sentiment failed evaluator gate.")
         except Exception as e:
             log.error("Fallback TextBlob sentiment raised an error: %s", e)
