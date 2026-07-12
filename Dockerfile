@@ -31,14 +31,14 @@ RUN chmod +x /app/llama-server
 COPY requirements.txt .
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential git \
-    && pip install --no-cache-dir -r requirements.txt \
+    && pip install --no-cache-dir -r requirements.txt huggingface_hub \
     && python -c "import nltk; nltk.download('punkt'); nltk.download('punkt_tab')" \
     && python -m textblob.download_corpora \
     && apt-get purge -y --auto-remove build-essential git \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy local model weights
-COPY gemma-4-e2b-it.Q4_K_M.gguf /app/gemma-4-e2b-it.Q4_K_M.gguf
+# Download local model weights from Hugging Face
+RUN huggingface-cli download niranjanh123/gemma4-e2b-track1-GGUF gemma-4-e2b-it.Q4_K_M.gguf --local-dir /app --local-dir-use-symlinks False
 
 # Copy only the relevant application modules
 COPY config.py prompts_config.py classifier.py vader_sentiment.py \
@@ -47,7 +47,7 @@ COPY config.py prompts_config.py classifier.py vader_sentiment.py \
 COPY fallback ./fallback
 COPY evaluator_helpers ./evaluator_helpers
 
-# Copy input and create output directories
+# Create input and output directories
 RUN mkdir -p ./input
 RUN mkdir -p ./output
 
