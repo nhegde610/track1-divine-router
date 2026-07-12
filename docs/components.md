@@ -10,7 +10,7 @@ This document provides a detailed technical reference for all active modules in 
 The central entry point of the pipeline. It coordinates configuration loading, subprocess setup, input tasks preparation, deduplication, error handling, budget tracking, and atomic result flushing.
 - **Key Functions**:
   - `main()`: Sets up logging and file paths, seeds output results, starts the local server, manages the deduplicated loop, and coordinates clean shutdowns.
-  - `solve(prompt: str, category: str) -> str`: Orchestrates the execution of a single task. First tries local LLM completion, validates and resolves formatting/typos via `evaluator.evaluate_and_correct`, runs fallbacks (TextRank/TextBlob) if applicable, or escalates to the Fireworks API.
+  - `solve(prompt: str, category: str) -> str`: Orchestrates the execution of a single task. First tries local LLM completion, runs control-character sanitization, performs a gibberish check, validates and resolves formatting/typos via `evaluator.evaluate_and_correct` (prepending "Answer: " as a prefix correction if needed), and falls back to `fallback.handle_fallback` if the local attempt fail.
   - `get_input_output_paths() -> (str, str)`: Resolves input/output file locations with fallback backups if expected directory mounts are missing.
   - `write_results(results: dict, output_path: str)`: Formats and serializes results atomically using temporary file renaming.
   - `deadline_reached() -> bool`: Returns `True` if the elapsed time is within 30 seconds of the 9-minute Docker timeout.
@@ -50,20 +50,29 @@ A regex-based heuristic router that categorizes user prompts into one of the 8 t
 
 ---
 
-## 3. Output Validation
+## 3. Output Validation & Evaluation Helpers
 
 ### [evaluator.py](file:///home/dell/test/track1/evaluator.py)
-Acts as the central proxy for output format checking. It imports isolated sub-evaluators and delegates validation/correction requests to them.
+Acts as the central proxy for output checks and sanitizations. It runs pre-checks (sanitizing control characters and checking for gibberish) before delegating validation/correction requests to category-specific helper modules.
 - **Key Functions**:
-  - `evaluate_and_correct(category: str, prompt: str, answer: str) -> (bool, str)`: Central coordinator. Routes checks to specific sub-evaluators and manages corrected output returns.
+  - `evaluate_and_correct(category: str, prompt: str, answer: str) -> (bool, str)`: Central coordinator. Pre-checks for emptiness and gibberish, routes checks to specific sub-evaluators, and returns status with potentially corrected outputs.
   - `evaluate(category: str, prompt: str, answer: str) -> bool`: Wrapper returning status.
+  - `is_gibberish(answer: str) -> bool`: Checks if the output exhibits repetition loops or character patterns indicative of LLM degradation.
+  - `sanitize_unprintable(answer: str) -> str`: Replaces unprintable control characters and unicode replacement characters (`\ufffd`) with spaces.
   - `needs_answer_prefix(category: str, answer: str) -> bool`: Identifies if a factual or logical answer is missing a required `"Answer:"` prefix.
 
+### [gibberish_detector.py](file:///home/dell/test/track1/evaluator_helpers/gibberish_detector.py)
+Implements robust heuristic tests to flag degraded or corrupt model outputs:
+- **Consecutive Character Repetition**: Flags outputs with >8 identical consecutive characters (excluding spaces, dashes, etc.).
+- **Consecutive Word Loops**: Identifies single words repeated 5+ times, or 2-word/3-word phrases repeated 4+ times.
+- **Vowel-less Words Check**: Inspects long words (>=50 chars) lacking any vowels. Excludes valid Base64 tokens.
+- **Alphanumeric Ratio Check**: Flags outputs of length >=15 containing <8% alphanumeric characters.
+
 ### [codegen_evaluator.py](file:///home/dell/test/track1/evaluator_helpers/codegen_evaluator.py)
-Extracts and validates python code generation by parsing the final fenced code block and verifying successful syntax compilation.
+Extracts and validates python code generation by parsing the final fenced code block and verifying syntax compilation. Uses Pygments/Tree-sitter to validate non-python code languages.
 
 ### [codedebug_evaluator.py](file:///home/dell/test/track1/evaluator_helpers/codedebug_evaluator.py)
-Extracts and validates python code debugging by parsing the final fenced code block and verifying successful syntax compilation.
+Extracts and validates python code debugging by parsing the final fenced code block and verifying syntax compilation. Uses Pygments/Tree-sitter to validate non-python code languages.
 
 ### [ner_evaluator.py](file:///home/dell/test/track1/evaluator_helpers/ner_evaluator.py)
 Parses named entity recognition outputs, maps label variations to canonical forms, strips markdown bold wrappers, and aligns entities to the closest substring match in the prompt using sliding-window SequenceMatching.
@@ -92,7 +101,7 @@ Executes HTTP requests to the local server or the external API.
 - **Key Functions**:
   - `chat_local(model, messages, max_tokens, temperature) -> dict`: Compiles chat messages into a raw Gemma 4 text format, queries `/completion` with logprobs request (`n_probs: 5`), parses thinking steps, and maps the response into an OpenAI-compatible dict.
   - `chat_external(model, messages, max_tokens, temperature, reasoning_effort) -> dict`: Sends a chat request to Fireworks with a **2-minute (120-second) timeout** and a **10-second retry delay** on failure.
-  - `_post_request(url, headers, payload, timeout, max_retries, retry_delay) -> dict`: Internal urllib wrapper featuring a 3-attempt retry loop with custom or exponential backoff.
+  - `_post_request(url, headers, payload, timeout, max_retries, retry_delay) -> dict`: Internal urllib wrapper featuring a 3-attempt retry loop with custom or exponential backoff. Retries without `reasoning_effort` if a 400 or 422 error is encountered.
 
 ### [local_llm_server.py](file:///home/dell/test/track1/local_llm_server.py)
 Starts and terminates the local `./llama-server` process in the background.
@@ -103,23 +112,26 @@ Starts and terminates the local `./llama-server` process in the background.
 ### [gemma_parser.py](file:///home/dell/test/track1/gemma_parser.py)
 Handles specialized Gemma 4 formatting, response parsing, and OpenAI schema translation.
 - **Key Functions**:
-  - `format_gemma_4_prompt(messages: list, enable_thinking: bool) -> str`: Joins system, user, and assistant turns into Gemma 4 formatting (e.g. `<|turn>system\n<|think|>\n...`).
-  - `parse_gemma_4_output(raw_text: str) -> dict`: Parses model output using regex patterns. Extracts thinking sections bounded by `<|channel>thought`, `<|think|>`, or `<thought>` tags and separates them from the final answer.
+  - `format_gemma_4_prompt(messages: list, enable_thinking: bool) -> str`: Joins system, user, and assistant turns into Gemma 4 formatting.
+  - `parse_gemma_4_output(raw_text: str) -> dict`: Parses model output using regex patterns. Extracts thinking sections bounded by `<|channel>thought`, `<|think|>`, or `<thought>` tags and separates them from the final answer. Handles unclosed tags for cut-off responses.
   - `map_completion_to_openai(completion_response: dict, parsed_output: dict) -> dict`: Transforms the local completion results, token probabilities (`completion_probabilities`), and usage details into a standard OpenAI ChatCompletion schema.
 
 ---
 
-## 5. Algorithmic Fallbacks
+## 5. Fallback Routing & Algorithms
 
-### [text_summarizer.py](file:///home/dell/test/track1/text_summarizer.py)
-TextRank-based summarizer used as a fallback for the local LLM.
-- **Key Functions**:
-  - `summarize(prompt: str) -> str`: Strips leading instruction phrases and uses `sumy`'s `TextRankSummarizer` along with NLTK tokenizer models to extract the 1 or 2 most relevant sentences.
+### [fallback](file:///home/dell/test/track1/fallback) (Package)
+Centralizes the routing logic and local algorithmic implementations used when local LLM inference fails or fails to validate.
+- **Modules**:
+  - `fallback/local_llm_fallback.py`: The coordinator for all fallback paths. Coordinates category-specific fallbacks (TextRank / TextBlob) and manages escalation to the external Fireworks API using a 2-attempt retry loop (with a 5-second wait between attempts) before falling back to an empty string.
+  - `fallback/sentiment_fallback.py`: Implements TextBlob sentiment polarity analysis.
+  - `fallback/summarization_fallback.py`: Implements Sumy TextRank-based extractive summarization with sentence count target detection.
 
 ### [sentiment_analyzer.py](file:///home/dell/test/track1/sentiment_analyzer.py)
-TextBlob-based sentiment classifier used as a fallback for the local LLM.
-- **Key Functions**:
-  - `get_sentiment(text: str) -> str`: Analyzes a string's polarity. Returns `positive` (score > 0), `negative` (score < 0), or `neutral` (score == 0). Defaults to `neutral` on error.
+Legacy compatibility wrapper that imports and exposes `get_sentiment` from the `fallback` package.
+
+### [text_summarizer.py](file:///home/dell/test/track1/text_summarizer.py)
+Legacy compatibility wrapper that imports and exposes `summarize` from the `fallback` package.
 
 ---
 

@@ -63,16 +63,16 @@ def handle_fallback(category: str, prompt: str, messages: list, max_tokens: int,
     
     # Step A: Category Fallback
     if category == "text summarization":
-        log.info("Attempting local TextRank summarization fallback...")
+        log.info("Attempting local LSA summarization fallback...")
         try:
             summary = fallback.summarize(prompt)
             passed, corrected_summary = evaluator.evaluate_and_correct(category, prompt, summary)
             if summary and passed:
-                log.info("Summarization task successfully resolved by local TextRank fallback.")
+                log.info("Summarization task successfully resolved by local LSA fallback.")
                 return corrected_summary
-            log.warning("Local TextRank summarization output did not satisfy evaluator constraints.")
+            log.warning("Local LSA summarization output did not satisfy evaluator constraints.")
         except Exception as ex:
-            log.error("Local TextRank summarization fallback raised an exception: %s", ex)
+            log.error("Local LSA summarization fallback raised an exception: %s", ex)
             
     elif category == "Sentiment Classification":
         log.info("Attempting local TextBlob sentiment analysis fallback...")

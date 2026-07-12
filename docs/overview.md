@@ -6,60 +6,122 @@ This documentation provides a high-level overview of the **AI Agent Router** sys
 
 ## System Architecture
 
-The router acts as a gatekeeper and coordinator. It loads tasks, classifies them into specific domain categories, attempts to solve them locally with a small, lightweight model, validates the output format, and escalates to external APIs only if local validation fails.
+The router acts as a gatekeeper and coordinator. It loads tasks, classifies them into specific domain categories, attempts to solve them locally with a small, lightweight model, validates the output format, checks for gibberish and unprintable characters, and escalates to local fallback algorithms or external API endpoints only if local validation fails.
 
-### High-Level Task Routing Flow
+### Comprehensive Codebase Flowchart
+
+Below is a detailed flowchart mapping the entire codebase, covering every major control logic branch, fallback mechanism, validation check, retry loop, and cleanup subprocess:
 
 ```mermaid
-graph TD
-    A[Start: Load Tasks] --> B[Deduplicate Prompts]
-    B --> C[Iterate Prompt Groups]
-    C --> D[Classify Prompt Category]
+flowchart TD
+    %% Global Nodes & Setup
+    Start(["Start: main()"]) --> ParseArgs["Parse CLI Arguments (--debug)"]
+    ParseArgs --> ResolvePaths["Resolve Input/Output Paths<br>(get_input_output_paths())"]
+    ResolvePaths --> LoadTasks["Load tasks.json from Input Path"]
+    LoadTasks --> SeedResults["Seed output results.json with empty answers"]
     
-    %% Routing logic
-    D --> E{Category?}
+    SeedResults --> StartServer["Start llama-server<br>(local_llm_server.start_server())"]
+    StartServer --> CheckWeights{"Model weights exist at LOCAL_MODEL_PATH?"}
+    CheckWeights -->|No| RaiseError["Raise FileNotFoundError & Crash"]
+    CheckWeights -->|Yes| SpawnServer["Spawn ./llama-server subprocess (DEVNULL redirects)"]
+    SpawnServer --> RegisterCleanup["Register atexit _cleanup() handler"]
+    RegisterCleanup --> PollHealth{"Poll /health endpoint<br>(up to 90s timeout)"}
+    PollHealth -->|Exited / Timeout| ServerFail["Log error, set local_server_running = False"]
+    PollHealth -->|200 OK| ServerSuccess["Set local_server_running = True"]
     
-    %% Default execution path
-    E -->|All Categories| F[Attempt Local LLM: chat_local]
+    ServerFail --> GroupTasks["Deduplicate tasks into unique prompt groups"]
+    ServerSuccess --> GroupTasks
     
-    %% Local evaluation
-    F --> G{Local Success & Passed Format Evaluator?}
-    G -->|Yes| H[Save Result]
+    %% Processing Loop
+    GroupTasks --> LoopStart{"For each prompt group..."}
+    LoopStart --> CheckDeadline{"Deadline reached?<br>(within 30s of 9 mins budget)"}
+    CheckDeadline -->|Yes| LoopBreak["Break loop / Stop processing"]
+    CheckDeadline -->|No| ClassifyPrompt["Classify prompt using classifier.classify()"]
     
-    %% If evaluator fails, try auto-prefix modification (factual/logic)
-    G -->|No| I{Missing Prefix?}
-    I -->|Yes| J[Prepend 'Answer:' & Re-Evaluate]
-    J -->|Passed| H
-    J -->|Failed| K[Mark Local as Failed]
-    I -->|No| K
+    ClassifyPrompt --> GetParams["Get category parameters<br>(max_token, temperature, reasoning_effort)"]
+    GetParams --> RunSolve["Execute solve(prompt, category)"]
     
-    %% Fallback paths
-    K --> L{Category for Fallback?}
-    L -->|text summarization| M[Fallback to TextRank Summarizer]
-    L -->|Sentiment Classification| N[Fallback to TextBlob Analyzer]
-    L -->|Other Categories| O[Escalate to Fireworks API: chat_external]
+    %% Solve execution flow
+    RunSolve --> CheckLocalServer{"local_server_running?"}
+    CheckLocalServer -->|No| LocalFailed["local_failed = True"]
+    CheckLocalServer -->|Yes| PollProcess{"Poll llama-server subprocess"}
+    PollProcess -->|Dead| SetServerOffline["Set local_server_running = False, local_failed = True"]
+    PollProcess -->|Alive| CallLocalLLM["Call llm_client.chat_local()"]
     
-    %% Fallback evaluation
-    M --> P{Passed Evaluator?}
-    P -->|Yes| H
-    P -->|No| O
+    CallLocalLLM --> FormatPrompt["Format prompt with gemma_parser.format_gemma_4_prompt()"]
+    FormatPrompt --> PostLocal["Post raw prompt to local /completion endpoint"]
+    PostLocal -->|HTTPError / Connection Error| HandleLocalError{"Is HTTPError?"}
+    HandleLocalError -->|Yes| LocalFailed
+    HandleLocalError -->|No (Connection Refused/Timeout)| SetOfflineError["Set local_server_running = False, local_failed = True"]
     
-    N --> Q{Passed Evaluator?}
-    Q -->|Yes| H
-    Q -->|No| O
+    PostLocal -->|Success| ParseOutput["Parse output with gemma_parser.parse_gemma_4_output()"]
+    ParseOutput --> MapOpenAI["Map response to OpenAI schema via map_completion_to_openai()"]
+    MapOpenAI --> Sanitize["Sanitize control characters via evaluator.sanitize_unprintable()"]
     
-    %% Final output and loop
-    O --> R[Return External Answer]
-    R --> H
-    H --> S[Atomic Flush to Output JSON]
-    S --> T{All Prompts Solved or Near Deadline?}
-    T -->|No| C
-    T -->|Yes| U[Stop: Graceful Shutdown & Cleanup]
+    Sanitize --> CheckGibberish{"Is response gibberish via evaluator.is_gibberish()?"}
+    CheckGibberish -->|Yes| LocalFailed
+    CheckGibberish -->|No| EvalGate{"Validate via evaluator.evaluate_and_correct()"}
+    
+    EvalGate -->|Pass| ReturnLocal["Return corrected local answer"]
+    EvalGate -->|Fail| CheckPrefix{"Category needs 'Answer:' prefix?"}
+    CheckPrefix -->|No| LocalFailed
+    CheckPrefix -->|Yes| PrependPrefix["Prepend 'Answer: ' to response"]
+    PrependPrefix --> EvalGate2{"Validate modified via evaluator.evaluate_and_correct()"}
+    EvalGate2 -->|Pass| ReturnLocalMod["Return corrected modified answer"]
+    EvalGate2 -->|Fail| LocalFailed
+    
+    %% Fallback execution flow
+    LocalFailed --> HandleFallback["Call fallback.handle_fallback()"]
+    HandleFallback --> FallbackCategory{"Category?"}
+    
+    FallbackCategory -->|text summarization| TextRankFallback["Call fallback.summarize() (Sumy TextRank)"]
+    TextRankFallback --> EvalTextRank{"Validate via evaluator.evaluate_and_correct()"}
+    EvalTextRank -->|Pass| ReturnTextRank["Return TextRank summary"]
+    EvalTextRank -->|Fail| ExternalEscalation["Escalate to External LLM"]
+    
+    FallbackCategory -->|Sentiment Classification| TextBlobFallback["Call fallback.get_sentiment() (TextBlob)"]
+    TextBlobFallback --> EvalTextBlob{"Validate via evaluator.evaluate_and_correct()"}
+    EvalTextBlob -->|Pass| ReturnTextBlob["Return sentiment classification"]
+    EvalTextBlob -->|Fail| ExternalEscalation
+    
+    FallbackCategory -->|Other Categories| ExternalEscalation
+    
+    %% External escalation details
+    ExternalEscalation --> CallExtWithRetry["Call fallback.call_external_with_retry()"]
+    CallExtWithRetry --> MapExtModel["Get external model name via get_external_model(category)"]
+    
+    MapExtModel --> ExtAttempt1["Call llm_client.chat_external() (Attempt 1/2)"]
+    ExtAttempt1 -->|Success| CheckExt1{"Is response gibberish or empty?"}
+    CheckExt1 -->|No| ReturnExt["Return external response"]
+    CheckExt1 -->|Yes| ExtAttempt2["Wait 5s, Call chat_external() (Attempt 2/2)"]
+    
+    ExtAttempt1 -->|Fail / Exception| ExtAttempt2
+    ExtAttempt2 -->|Success| CheckExt2{"Is response gibberish or empty?"}
+    CheckExt2 -->|No| ReturnExt
+    CheckExt2 -->|Yes/Fail| ReturnEmpty["Return empty string as final resort"]
+    
+    %% Post-solve updates and loop continuation
+    ReturnLocal --> SaveAnswer["Populate answer for all tasks in the group"]
+    ReturnLocalMod --> SaveAnswer
+    ReturnTextRank --> SaveAnswer
+    ReturnTextBlob --> SaveAnswer
+    ReturnExt --> SaveAnswer
+    ReturnEmpty --> SaveAnswer
+    
+    SaveAnswer --> AtomicFlush["Atomic flush: write to results.json.tmp and replace results.json"]
+    AtomicFlush --> LoopStart
+    
+    %% Shutdown
+    LoopBreak --> FinalWrite["Final flush results to output results.json"]
+    FinalWrite --> Exiting["Exit main()"]
+    Exiting --> TriggerAtexit["Trigger atexit _cleanup()"]
+    TriggerAtexit --> TerminateLlama["Terminate & Kill ./llama-server background process"]
+    TerminateLlama --> End(["End"])
 ```
 
 ### Component Interdependency Map
 
-The main coordinator (`main.py`) acts as the central hub, invoking helper modules and external services.
+The orchestrator (`main.py`) acts as the central hub, invoking helper modules, the fallback routing system, output format evaluation gates, and external services.
 
 ```mermaid
 graph TD
@@ -68,11 +130,21 @@ graph TD
     main --> classifier[classifier.py: Category Router]
     main --> evaluator[evaluator.py: Output Format Validator]
     main --> local_server[local_llm_server.py: Background Subprocess Manager]
-    main --> client[llm_client.py: API Request client]
+    main --> client[llm_client.py: API Request Client]
+    main --> fallback[fallback: Fallback Package Manager]
     
-    %% Fallback modules
-    main --> sumy[text_summarizer.py: TextRank Summarizer]
-    main --> blob[sentiment_analyzer.py: TextBlob Analyzer]
+    %% Fallback package details
+    fallback --> fallback_local[fallback/local_llm_fallback.py: Local LLM Fallback Coordinator]
+    fallback --> fallback_sent[fallback/sentiment_fallback.py: TextBlob Sentiment Fallback]
+    fallback --> fallback_sum[fallback/summarization_fallback.py: Sumy TextRank Summarizer Fallback]
+    
+    %% Legacy files importing from fallback
+    sentiment_analyzer[sentiment_analyzer.py: Legacy Wrapper] --> fallback
+    text_summarizer[text_summarizer.py: Legacy Wrapper] --> fallback
+    
+    %% Evaluator package details
+    evaluator --> gibberish[evaluator_helpers/gibberish_detector.py: Gibberish & Unprintable Sanitizer]
+    evaluator --> sub_eval[evaluator_helpers/codedebug_evaluator.py, codegen_evaluator.py, ...: Category Specific Evaluators]
     
     %% Client internal imports
     client --> gemma[gemma_parser.py: Prompt Formatter & Output Parser]
@@ -102,10 +174,10 @@ graph TD
    - Compares user prompt contents and groups tasks sharing the identical prompt. This prevents issuing expensive redundant requests to local and external LLMs.
 
 5. **Core Processing Loop**:
-   - For each unique prompt group, the system check if the 9-minute deadline is approaching.
+   - For each unique prompt group, the system checks if the 9-minute deadline is approaching.
    - Classifies the prompt into one of the 8 distinct categories.
-   - Attempts local resolution using the quantized model. The LLM response is processed through the evaluator.
-   - If local resolution fails validation, it executes fallback algorithms (TextRank/TextBlob) or escalates to Fireworks APIs (Kimi for code, Gemma 4 31B for others).
+   - Attempts local resolution using the quantized model. The LLM response is processed through the evaluator for control characters and gibberish, then passed to category-specific format checks.
+   - If local resolution fails validation, it executes fallback algorithms (`fallback.handle_fallback` which runs TextRank/TextBlob) or escalates to Fireworks APIs (Kimi for code, Gemma 4 31B for others).
    - Results are written back to all tasks in the deduplicated group.
    - Flushes results atomically (writing to a `.tmp` file and renaming it) to prevent corruption.
 

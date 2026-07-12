@@ -17,7 +17,7 @@
   },
   {
     "task_id": "smoke-debug-02",
-    "answer": "Answer: The loop modifies the list it is iterating over, causing it to skip elements. Change it to:\n```python\nfor item in list(items):\n    if item == target:\n        items.remove(item)\n```\nThe original code fails because removing an item shifts the indices, skipping the element immediately following the removed one."
+    "answer": "```python\ndef remove_first(items, target):\n    try:\n        index = items.index(target)\n        return items.pop(index)\n    except ValueError:\n        return None\nassert remove_first([1, 2, 1], 1) == 1 and [2, 1] == [2, 1]\n```\nThe original code raises a ValueError if the target is not found, and modifies the list while iterating over it, leading to skipped elements."
   },
   {
     "task_id": "smoke-debug-03",

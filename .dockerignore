@@ -1,0 +1,12 @@
+.git
+.venv
+.pytest_cache
+**/__pycache__
+*.pyc
+logs.txt
+output/
+input/
+docs/
+out/
+output_summaries.txt
+*.gguf.tmp

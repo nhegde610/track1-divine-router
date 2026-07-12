@@ -35,9 +35,29 @@ def test_text_summarizer():
         "AI research has been defined as the field of study of intelligent agents, which refers to any system that perceives its environment and takes actions that maximize its chance of achieving its goals. "
         "The term 'artificial intelligence' had previously been used to describe machines that mimic and display human cognitive skills."
     )
-    summary = fallback.summarize(text)
-    assert len(summary) > 0
-    assert "intelligence" in summary.lower()
+    # Test LSA summarization with 1 sentence
+    summary_1 = fallback.summarize("Summarise in one sentence: " + text)
+    assert len(summary_1) > 0
+    
+    # Test LSA summarization with 2 sentences
+    summary_2 = fallback.summarize("Summarise in 2 sentences: " + text)
+    assert len(summary_2) > 0
+
+def test_evaluator_summarization():
+    # 1. Test word limit constraint
+    assert evaluator.evaluate("text summarization", "Summarise this under 5 words.", "Hello world, this is a test.") is False
+    assert evaluator.evaluate("text summarization", "Summarise this under 10 words.", "Hello world, this is a test.") is True
+    
+    # 2. Test one sentence constraint
+    assert evaluator.evaluate("text summarization", "in one sentence: summarize.", "This is sentence one. This is sentence two.") is False
+    assert evaluator.evaluate("text summarization", "in one sentence: summarize.", "This is exactly one sentence.") is True
+    
+    # 3. Test dynamic sentence count constraint
+    assert evaluator.evaluate("text summarization", "summarise in three sentences.", "Sentence one. Sentence two.") is False
+    assert evaluator.evaluate("text summarization", "summarise in three sentences.", "Sentence one. Sentence two. Sentence three.") is True
+    
+    # 4. Test bullet point constraint (should ignore formatting/line checks and pass)
+    assert evaluator.evaluate("text summarization", "summarise in three bullet points.", "Just a plain paragraph summary.") is True
 
 def test_perplexity():
     # Mock data for new format

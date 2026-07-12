@@ -188,6 +188,7 @@ def solve(prompt: str, category: str) -> str:
         )
 
 def main():
+    global local_server_running
     input_path, output_path = get_input_output_paths()
     log.info("Starting AI Router pipeline. Input: %s, Output: %s", input_path, output_path)
     

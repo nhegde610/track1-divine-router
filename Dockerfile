@@ -29,9 +29,13 @@ RUN chmod +x /app/llama-server
 
 # Copy requirements and install python dependencies
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential git \
+    && pip install --no-cache-dir -r requirements.txt \
     && python -c "import nltk; nltk.download('punkt'); nltk.download('punkt_tab')" \
-    && python -m textblob.download_corpora
+    && python -m textblob.download_corpora \
+    && apt-get purge -y --auto-remove build-essential git \
+    && rm -rf /var/lib/apt/lists/*
 
 # Copy local model weights
 COPY gemma-4-e2b-it.Q4_K_M.gguf /app/gemma-4-e2b-it.Q4_K_M.gguf

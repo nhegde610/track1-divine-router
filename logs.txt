@@ -1,71 +1,71 @@
-2026-07-12 15:49:21,108 INFO router.main: Input path /input/tasks.json not found. Falling back to backup path ./input/tasks.json
-2026-07-12 15:49:21,108 WARNING router.main: Could not create directory for /output/results.json: [Errno 13] Permission denied: '/output'. Falling back to backup ./output/results.json
-2026-07-12 15:49:21,108 INFO router.main: Starting AI Router pipeline. Input: ./input/tasks.json, Output: ./output/results.json
-2026-07-12 15:49:21,108 INFO router.main: Loaded 20 tasks.
-2026-07-12 15:49:21,108 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:49:21,109 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:49:21,109 INFO router.main: Initializing local llama-server...
-2026-07-12 15:49:21,109 INFO router.local_llm_server: Starting llama-server command: ./llama-server -m gemma-4-e2b-it.Q4_K_M.gguf -c 2048 --threads 2 --host 127.0.0.1 --port 8080 --no-webui --reasoning-budget 2048 --reasoning on --temp 1.0 --top-k 64 --top-p 0.95 --seed 42
-2026-07-12 15:49:21,110 INFO router.local_llm_server: llama-server subprocess spawned (PID 206691).
-2026-07-12 15:49:21,110 INFO router.local_llm_server: Waiting for llama-server to become healthy (timeout=90s)...
-2026-07-12 15:49:57,621 INFO router.local_llm_server: llama-server is healthy and ready to serve! (time taken: 36.5s)
-2026-07-12 15:49:57,625 INFO router.main: Solving prompt group 1/20 (represented by task_id: smoke-codegen-01)
-2026-07-12 15:49:57,625 DEBUG router.classifier: Classifying prompt: Write a Python function that takes a list of integers and returns a new list containing only the eve...
-2026-07-12 15:49:57,625 INFO router.classifier: Prompt classified as 'code generation' (matched _WRITE_CODE)
-2026-07-12 15:49:57,625 INFO router.main: Processing task: category='code generation'
-2026-07-12 15:49:57,625 INFO router.main: Calling local LLM...
-2026-07-12 15:49:57,625 INFO router.main: Local LLM Input - System Prompt: 'Implement function exactly. Output ONE fenced block: imports, function, 1 assert. No prose.' | User Prompt: 'Write a Python function that takes a list of integers and returns a new list containing only the even numbers, preserving their original order.'
-2026-07-12 15:49:57,626 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:49:57,627 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:50:10,948 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '```python
+2026-07-12 19:24:15,484 INFO router.main: Input path /input/tasks.json not found. Falling back to backup path ./input/tasks.json
+2026-07-12 19:24:15,484 WARNING router.main: Could not create directory for /output/results.json: [Errno 13] Permission denied: '/output'. Falling back to backup ./output/results.json
+2026-07-12 19:24:15,484 INFO router.main: Starting AI Router pipeline. Input: ./input/tasks.json, Output: ./output/results.json
+2026-07-12 19:24:15,484 INFO router.main: Loaded 20 tasks.
+2026-07-12 19:24:15,484 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:24:15,485 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:24:15,485 INFO router.main: Initializing local llama-server...
+2026-07-12 19:24:15,485 INFO router.local_llm_server: Starting llama-server command: ./llama-server -m gemma-4-e2b-it.Q4_K_M.gguf -c 2048 --threads 2 --host 127.0.0.1 --port 8080 --no-webui --reasoning-budget 2048 --reasoning on --temp 1.0 --top-k 64 --top-p 0.95 --seed 42
+2026-07-12 19:24:15,485 INFO router.local_llm_server: llama-server subprocess spawned (PID 213847).
+2026-07-12 19:24:15,485 INFO router.local_llm_server: Waiting for llama-server to become healthy (timeout=90s)...
+2026-07-12 19:24:19,491 INFO router.local_llm_server: llama-server is healthy and ready to serve! (time taken: 4.0s)
+2026-07-12 19:24:19,491 INFO router.main: Solving prompt group 1/20 (represented by task_id: smoke-codegen-01)
+2026-07-12 19:24:19,491 DEBUG router.classifier: Classifying prompt: Write a Python function that takes a list of integers and returns a new list containing only the eve...
+2026-07-12 19:24:19,492 INFO router.classifier: Prompt classified as 'code generation' (matched _WRITE_CODE)
+2026-07-12 19:24:19,492 INFO router.main: Processing task: category='code generation'
+2026-07-12 19:24:19,492 INFO router.main: Calling local LLM...
+2026-07-12 19:24:19,492 INFO router.main: Local LLM Input - System Prompt: 'Implement function exactly. Output ONE fenced block: imports, function, 1 assert. No prose.' | User Prompt: 'Write a Python function that takes a list of integers and returns a new list containing only the even numbers, preserving their original order.'
+2026-07-12 19:24:19,492 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:24:19,492 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:24:26,654 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '```python
 def get_evens(nums):
     return [n for n in nums if n % 2 == 0]
 assert get_evens([1, 2, 3, 4, 5]) == [2, 4]
 ```'
-2026-07-12 15:50:10,948 INFO router.main: Local LLM Full Output Response: '```python
+2026-07-12 19:24:26,655 INFO router.main: Local LLM Full Output Response: '```python
 def get_evens(nums):
     return [n for n in nums if n % 2 == 0]
 assert get_evens([1, 2, 3, 4, 5]) == [2, 4]
 ```'
-2026-07-12 15:50:10,948 INFO router.evaluator: Evaluating answer for category 'code generation'
-2026-07-12 15:50:11,046 INFO router.evaluator.codegen: Code evaluation passed: Python code block compiles successfully.
-2026-07-12 15:50:11,046 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:50:11,047 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:50:11,052 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:50:11,052 INFO router.main: Solving prompt group 2/20 (represented by task_id: smoke-codegen-02)
-2026-07-12 15:50:11,052 DEBUG router.classifier: Classifying prompt: Write a function to check whether a given string is a palindrome, ignoring case and spaces....
-2026-07-12 15:50:11,052 INFO router.classifier: Prompt classified as 'code generation' (matched _WRITE_CODE)
-2026-07-12 15:50:11,052 INFO router.main: Processing task: category='code generation'
-2026-07-12 15:50:11,052 INFO router.main: Calling local LLM...
-2026-07-12 15:50:11,052 INFO router.main: Local LLM Input - System Prompt: 'Implement function exactly. Output ONE fenced block: imports, function, 1 assert. No prose.' | User Prompt: 'Write a function to check whether a given string is a palindrome, ignoring case and spaces.'
-2026-07-12 15:50:11,052 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:50:11,053 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:50:20,178 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '```python
+2026-07-12 19:24:26,655 INFO router.evaluator: Evaluating answer for category 'code generation'
+2026-07-12 19:24:26,682 INFO router.evaluator.codegen: Code evaluation passed: Python code block compiles successfully.
+2026-07-12 19:24:26,682 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:24:26,682 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:24:26,683 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:24:26,683 INFO router.main: Solving prompt group 2/20 (represented by task_id: smoke-codegen-02)
+2026-07-12 19:24:26,683 DEBUG router.classifier: Classifying prompt: Write a function to check whether a given string is a palindrome, ignoring case and spaces....
+2026-07-12 19:24:26,683 INFO router.classifier: Prompt classified as 'code generation' (matched _WRITE_CODE)
+2026-07-12 19:24:26,683 INFO router.main: Processing task: category='code generation'
+2026-07-12 19:24:26,683 INFO router.main: Calling local LLM...
+2026-07-12 19:24:26,683 INFO router.main: Local LLM Input - System Prompt: 'Implement function exactly. Output ONE fenced block: imports, function, 1 assert. No prose.' | User Prompt: 'Write a function to check whether a given string is a palindrome, ignoring case and spaces.'
+2026-07-12 19:24:26,683 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:24:26,683 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:24:34,356 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '```python
 def is_palindrome(s):
     t = ''.join(c.lower() for c in s if not c.isspace())
     return t == t[::-1]
 assert is_palindrome('Never odd or even') is True
 ```'
-2026-07-12 15:50:20,178 INFO router.main: Local LLM Full Output Response: '```python
+2026-07-12 19:24:34,357 INFO router.main: Local LLM Full Output Response: '```python
 def is_palindrome(s):
     t = ''.join(c.lower() for c in s if not c.isspace())
     return t == t[::-1]
 assert is_palindrome('Never odd or even') is True
 ```'
-2026-07-12 15:50:20,178 INFO router.evaluator: Evaluating answer for category 'code generation'
-2026-07-12 15:50:20,179 INFO router.evaluator.codegen: Code evaluation passed: Python code block compiles successfully.
-2026-07-12 15:50:20,179 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:50:20,179 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:50:20,179 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:50:20,179 INFO router.main: Solving prompt group 3/20 (represented by task_id: smoke-codegen-03)
-2026-07-12 15:50:20,180 DEBUG router.classifier: Classifying prompt: Implement a function that merges two sorted lists into a single sorted list without using the built-...
-2026-07-12 15:50:20,180 INFO router.classifier: Prompt classified as 'code generation' (matched _WRITE_CODE)
-2026-07-12 15:50:20,180 INFO router.main: Processing task: category='code generation'
-2026-07-12 15:50:20,180 INFO router.main: Calling local LLM...
-2026-07-12 15:50:20,180 INFO router.main: Local LLM Input - System Prompt: 'Implement function exactly. Output ONE fenced block: imports, function, 1 assert. No prose.' | User Prompt: 'Implement a function that merges two sorted lists into a single sorted list without using the built-in sort.'
-2026-07-12 15:50:20,180 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:50:20,180 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:50:41,249 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '```python
+2026-07-12 19:24:34,357 INFO router.evaluator: Evaluating answer for category 'code generation'
+2026-07-12 19:24:34,357 INFO router.evaluator.codegen: Code evaluation passed: Python code block compiles successfully.
+2026-07-12 19:24:34,357 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:24:34,357 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:24:34,358 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:24:34,358 INFO router.main: Solving prompt group 3/20 (represented by task_id: smoke-codegen-03)
+2026-07-12 19:24:34,358 DEBUG router.classifier: Classifying prompt: Implement a function that merges two sorted lists into a single sorted list without using the built-...
+2026-07-12 19:24:34,358 INFO router.classifier: Prompt classified as 'code generation' (matched _WRITE_CODE)
+2026-07-12 19:24:34,358 INFO router.main: Processing task: category='code generation'
+2026-07-12 19:24:34,358 INFO router.main: Calling local LLM...
+2026-07-12 19:24:34,358 INFO router.main: Local LLM Input - System Prompt: 'Implement function exactly. Output ONE fenced block: imports, function, 1 assert. No prose.' | User Prompt: 'Implement a function that merges two sorted lists into a single sorted list without using the built-in sort.'
+2026-07-12 19:24:34,358 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:24:34,358 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:24:52,766 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '```python
 def merge(a, b):
     merged = []
     i = j = 0
@@ -81,7 +81,7 @@ def merge(a, b):
     return merged
 assert merge([3, 5], [1, 2]) == [1, 2, 3, 5]
 ```'
-2026-07-12 15:50:41,249 INFO router.main: Local LLM Full Output Response: '```python
+2026-07-12 19:24:52,767 INFO router.main: Local LLM Full Output Response: '```python
 def merge(a, b):
     merged = []
     i = j = 0
@@ -97,25 +97,25 @@ def merge(a, b):
     return merged
 assert merge([3, 5], [1, 2]) == [1, 2, 3, 5]
 ```'
-2026-07-12 15:50:41,250 INFO router.evaluator: Evaluating answer for category 'code generation'
-2026-07-12 15:50:41,250 INFO router.evaluator.codegen: Code evaluation passed: Python code block compiles successfully.
-2026-07-12 15:50:41,250 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:50:41,250 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:50:41,251 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:50:41,251 INFO router.main: Solving prompt group 4/20 (represented by task_id: smoke-debug-01)
-2026-07-12 15:50:41,251 DEBUG router.classifier: Classifying prompt: Identify the problem in the code snippet and provide the corrected version. Context/Input: def calcu...
-2026-07-12 15:50:41,251 INFO router.classifier: Prompt classified as 'code debugging' (matched loose code smell)
-2026-07-12 15:50:41,251 INFO router.main: Processing task: category='code debugging'
-2026-07-12 15:50:41,252 INFO router.main: Calling local LLM...
-2026-07-12 15:50:41,252 INFO router.main: Local LLM Input - System Prompt: 'Fix logic keeping signature/structure. Output ONE fenced block: fixed code + 1 assert. No prose.' | User Prompt: 'Identify the problem in the code snippet and provide the corrected version.
+2026-07-12 19:24:52,767 INFO router.evaluator: Evaluating answer for category 'code generation'
+2026-07-12 19:24:52,768 INFO router.evaluator.codegen: Code evaluation passed: Python code block compiles successfully.
+2026-07-12 19:24:52,768 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:24:52,768 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:24:52,768 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:24:52,768 INFO router.main: Solving prompt group 4/20 (represented by task_id: smoke-debug-01)
+2026-07-12 19:24:52,769 DEBUG router.classifier: Classifying prompt: Identify the problem in the code snippet and provide the corrected version. Context/Input: def calcu...
+2026-07-12 19:24:52,769 INFO router.classifier: Prompt classified as 'code debugging' (matched loose code smell)
+2026-07-12 19:24:52,769 INFO router.main: Processing task: category='code debugging'
+2026-07-12 19:24:52,769 INFO router.main: Calling local LLM...
+2026-07-12 19:24:52,769 INFO router.main: Local LLM Input - System Prompt: 'Fix logic keeping signature/structure. Output ONE fenced block: fixed code + 1 assert. No prose.' | User Prompt: 'Identify the problem in the code snippet and provide the corrected version.
 Context/Input: def calculate_average(numbers):
     sum = 0
     for number in numbers:
         sum += numbers
     return sum / len(numbers)'
-2026-07-12 15:50:41,252 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:50:41,252 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:50:56,135 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '<|channel>
+2026-07-12 19:24:52,769 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:24:52,769 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:25:06,745 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '<|channel>
 The loop adds the entire list `numbers` to sum in each iteration, so it should accumulate the numbers directly.
 model
 ```python
@@ -126,7 +126,7 @@ def calculate_average(numbers):
     return total / len(numbers)
 assert calculate_average([1, 2, 3]) == 2.0
 ```'
-2026-07-12 15:50:56,136 INFO router.main: Local LLM Full Output Response: '```python
+2026-07-12 19:25:06,746 INFO router.main: Local LLM Full Output Response: '```python
 def calculate_average(numbers):
     total = 0
     for number in numbers:
@@ -134,55 +134,57 @@ def calculate_average(numbers):
     return total / len(numbers)
 assert calculate_average([1, 2, 3]) == 2.0
 ```'
-2026-07-12 15:50:56,136 INFO router.evaluator: Evaluating answer for category 'code debugging'
-2026-07-12 15:50:56,136 INFO router.evaluator.codedebug: Code evaluation passed: Python code block compiles successfully.
-2026-07-12 15:50:56,136 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:50:56,137 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:50:56,137 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:50:56,137 INFO router.main: Solving prompt group 5/20 (represented by task_id: smoke-debug-02)
-2026-07-12 15:50:56,137 DEBUG router.classifier: Classifying prompt: Fix the following buggy code and explain what was wrong: for i in range(len(items)):     if items[i]...
-2026-07-12 15:50:56,138 INFO router.classifier: Prompt classified as 'factual information' (fallback)
-2026-07-12 15:50:56,138 INFO router.main: Processing task: category='factual information'
-2026-07-12 15:50:56,138 INFO router.main: Calling local LLM...
-2026-07-12 15:50:56,138 INFO router.main: Local LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'Fix the following buggy code and explain what was wrong:
+2026-07-12 19:25:06,746 INFO router.evaluator: Evaluating answer for category 'code debugging'
+2026-07-12 19:25:06,747 INFO router.evaluator.codedebug: Code evaluation passed: Python code block compiles successfully.
+2026-07-12 19:25:06,747 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:25:06,747 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:25:06,749 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:25:06,749 INFO router.main: Solving prompt group 5/20 (represented by task_id: smoke-debug-02)
+2026-07-12 19:25:06,749 DEBUG router.classifier: Classifying prompt: Fix the following buggy code and explain what was wrong: for i in range(len(items)):     if items[i]...
+2026-07-12 19:25:06,749 INFO router.classifier: Prompt classified as 'code debugging' (matched _DEBUG_CODE)
+2026-07-12 19:25:06,749 INFO router.main: Processing task: category='code debugging'
+2026-07-12 19:25:06,749 INFO router.main: Calling local LLM...
+2026-07-12 19:25:06,749 INFO router.main: Local LLM Input - System Prompt: 'Fix logic keeping signature/structure. Output ONE fenced block: fixed code + 1 assert. No prose.' | User Prompt: 'Fix the following buggy code and explain what was wrong:
 for i in range(len(items)):
     if items[i] == target:
         items.remove(items[i])'
-2026-07-12 15:50:56,138 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:50:56,138 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:51:09,903 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '<|channel>
-The loop modifies the list it is iterating over, causing it to skip elements. Change it to:
-```python
-for item in list(items):
-    if item == target:
-        items.remove(item)
+2026-07-12 19:25:06,749 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:25:06,750 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:25:22,554 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '```python
+def remove_first(items, target):
+    try:
+        index = items.index(target)
+        return items.pop(index)
+    except ValueError:
+        return None
+assert remove_first([1, 2, 1], 1) == 1 and [2, 1] == [2, 1]
 ```
-The original code fails because removing an item shifts the indices, skipping the element immediately following the removed one.'
-2026-07-12 15:51:09,904 INFO router.main: Local LLM Full Output Response: 'The loop modifies the list it is iterating over, causing it to skip elements. Change it to:
-```python
-for item in list(items):
-    if item == target:
-        items.remove(item)
+The original code raises a ValueError if the target is not found, and modifies the list while iterating over it, leading to skipped elements.'
+2026-07-12 19:25:22,555 INFO router.main: Local LLM Full Output Response: '```python
+def remove_first(items, target):
+    try:
+        index = items.index(target)
+        return items.pop(index)
+    except ValueError:
+        return None
+assert remove_first([1, 2, 1], 1) == 1 and [2, 1] == [2, 1]
 ```
-The original code fails because removing an item shifts the indices, skipping the element immediately following the removed one.'
-2026-07-12 15:51:09,904 INFO router.evaluator: Evaluating answer for category 'factual information'
-2026-07-12 15:51:09,904 WARNING router.evaluator.factual: Factual evaluation failed: 'Answer:' or variant with text not found.
-2026-07-12 15:51:09,904 INFO router.main: Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.
-2026-07-12 15:51:09,904 INFO router.evaluator: Evaluating answer for category 'factual information'
-2026-07-12 15:51:09,905 INFO router.evaluator.factual: Factual evaluation passed: 'Answer:' or variant followed by text found.
-2026-07-12 15:51:09,905 INFO router.main: Modified local LLM answer successfully passed evaluator gate.
-2026-07-12 15:51:09,905 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:51:09,906 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:51:09,906 INFO router.main: Solving prompt group 6/20 (represented by task_id: smoke-debug-03)
-2026-07-12 15:51:09,906 DEBUG router.classifier: Classifying prompt: The following Java method throws a NullPointerException. Identify the bug and provide a fix: public ...
-2026-07-12 15:51:09,906 INFO router.classifier: Prompt classified as 'code debugging' (matched loose code smell)
-2026-07-12 15:51:09,906 INFO router.main: Processing task: category='code debugging'
-2026-07-12 15:51:09,907 INFO router.main: Calling local LLM...
-2026-07-12 15:51:09,907 INFO router.main: Local LLM Input - System Prompt: 'Fix logic keeping signature/structure. Output ONE fenced block: fixed code + 1 assert. No prose.' | User Prompt: 'The following Java method throws a NullPointerException. Identify the bug and provide a fix:
+The original code raises a ValueError if the target is not found, and modifies the list while iterating over it, leading to skipped elements.'
+2026-07-12 19:25:22,556 INFO router.evaluator: Evaluating answer for category 'code debugging'
+2026-07-12 19:25:22,557 INFO router.evaluator.codedebug: Code evaluation passed: Python code block compiles successfully.
+2026-07-12 19:25:22,557 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:25:22,557 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:25:22,557 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:25:22,558 INFO router.main: Solving prompt group 6/20 (represented by task_id: smoke-debug-03)
+2026-07-12 19:25:22,558 DEBUG router.classifier: Classifying prompt: The following Java method throws a NullPointerException. Identify the bug and provide a fix: public ...
+2026-07-12 19:25:22,558 INFO router.classifier: Prompt classified as 'code debugging' (matched loose code smell)
+2026-07-12 19:25:22,558 INFO router.main: Processing task: category='code debugging'
+2026-07-12 19:25:22,558 INFO router.main: Calling local LLM...
+2026-07-12 19:25:22,558 INFO router.main: Local LLM Input - System Prompt: 'Fix logic keeping signature/structure. Output ONE fenced block: fixed code + 1 assert. No prose.' | User Prompt: 'The following Java method throws a NullPointerException. Identify the bug and provide a fix:
 public int wordCount(String s) { return s.split(" ").length; }'
-2026-07-12 15:51:09,907 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:51:09,907 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:51:30,678 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '<|channel>thought
+2026-07-12 19:25:22,558 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:25:22,559 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:25:42,255 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '<|channel>thought
 The user wants me to fix a code block.
 The provided code is:
 ```java
@@ -196,251 +198,251 @@ public int wordCount(String s) {
 }
 assert wordCount(null) == 0;
 ```'
-2026-07-12 15:51:30,678 INFO router.main: Local LLM Full Output Response: '```java
+2026-07-12 19:25:42,255 INFO router.main: Local LLM Full Output Response: '```java
 public int wordCount(String s) {
     return (s == null ? 0 : s.split(" ").length);
 }
 assert wordCount(null) == 0;
 ```'
-2026-07-12 15:51:30,678 INFO router.evaluator: Evaluating answer for category 'code debugging'
-2026-07-12 15:51:30,772 INFO router.evaluator.codedebug: Code evaluation passed: Tree-sitter successfully parsed java code.
-2026-07-12 15:51:30,772 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:51:30,773 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:51:30,774 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:51:30,775 INFO router.main: Solving prompt group 7/20 (represented by task_id: smoke-factual-01)
-2026-07-12 15:51:30,775 DEBUG router.classifier: Classifying prompt: What is the difference between HTTP and HTTPS?...
-2026-07-12 15:51:30,776 INFO router.classifier: Prompt classified as 'factual information' (fallback)
-2026-07-12 15:51:30,777 INFO router.main: Processing task: category='factual information'
-2026-07-12 15:51:30,777 INFO router.main: Calling local LLM...
-2026-07-12 15:51:30,778 INFO router.main: Local LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'What is the difference between HTTP and HTTPS?'
-2026-07-12 15:51:30,779 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:51:30,780 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:51:36,921 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'HTTP transfers data in plain text, while HTTPS wraps the same protocol in TLS encryption, protecting the data from eavesdropping and tampering and authenticating the server with a certificate.'
-2026-07-12 15:51:36,921 INFO router.main: Local LLM Full Output Response: 'HTTP transfers data in plain text, while HTTPS wraps the same protocol in TLS encryption, protecting the data from eavesdropping and tampering and authenticating the server with a certificate.'
-2026-07-12 15:51:36,921 INFO router.evaluator: Evaluating answer for category 'factual information'
-2026-07-12 15:51:36,921 WARNING router.evaluator.factual: Factual evaluation failed: 'Answer:' or variant with text not found.
-2026-07-12 15:51:36,921 INFO router.main: Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.
-2026-07-12 15:51:36,921 INFO router.evaluator: Evaluating answer for category 'factual information'
-2026-07-12 15:51:36,921 INFO router.evaluator.factual: Factual evaluation passed: 'Answer:' or variant followed by text found.
-2026-07-12 15:51:36,921 INFO router.main: Modified local LLM answer successfully passed evaluator gate.
-2026-07-12 15:51:36,921 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:51:36,922 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:51:36,922 INFO router.main: Solving prompt group 8/20 (represented by task_id: smoke-factual-02)
-2026-07-12 15:51:36,922 DEBUG router.classifier: Classifying prompt: Explain how photosynthesis works and why it matters for life on Earth....
-2026-07-12 15:51:36,922 INFO router.classifier: Prompt classified as 'factual information' (fallback)
-2026-07-12 15:51:36,922 INFO router.main: Processing task: category='factual information'
-2026-07-12 15:51:36,922 INFO router.main: Calling local LLM...
-2026-07-12 15:51:36,922 INFO router.main: Local LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'Explain how photosynthesis works and why it matters for life on Earth.'
-2026-07-12 15:51:36,922 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:51:36,923 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:51:43,554 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '<|channel>
+2026-07-12 19:25:42,256 INFO router.evaluator: Evaluating answer for category 'code debugging'
+2026-07-12 19:25:42,265 INFO router.evaluator.codedebug: Code evaluation passed: Tree-sitter successfully parsed java code.
+2026-07-12 19:25:42,265 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:25:42,265 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:25:42,265 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:25:42,265 INFO router.main: Solving prompt group 7/20 (represented by task_id: smoke-factual-01)
+2026-07-12 19:25:42,265 DEBUG router.classifier: Classifying prompt: What is the difference between HTTP and HTTPS?...
+2026-07-12 19:25:42,266 INFO router.classifier: Prompt classified as 'factual information' (fallback)
+2026-07-12 19:25:42,266 INFO router.main: Processing task: category='factual information'
+2026-07-12 19:25:42,266 INFO router.main: Calling local LLM...
+2026-07-12 19:25:42,266 INFO router.main: Local LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'What is the difference between HTTP and HTTPS?'
+2026-07-12 19:25:42,266 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:25:42,266 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:25:47,676 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'HTTP transfers data in plain text, while HTTPS wraps the same protocol in TLS encryption, protecting the data from eavesdropping and tampering and authenticating the server with a certificate.'
+2026-07-12 19:25:47,676 INFO router.main: Local LLM Full Output Response: 'HTTP transfers data in plain text, while HTTPS wraps the same protocol in TLS encryption, protecting the data from eavesdropping and tampering and authenticating the server with a certificate.'
+2026-07-12 19:25:47,676 INFO router.evaluator: Evaluating answer for category 'factual information'
+2026-07-12 19:25:47,677 WARNING router.evaluator.factual: Factual evaluation failed: 'Answer:' or variant with text not found.
+2026-07-12 19:25:47,677 INFO router.main: Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.
+2026-07-12 19:25:47,677 INFO router.evaluator: Evaluating answer for category 'factual information'
+2026-07-12 19:25:47,678 INFO router.evaluator.factual: Factual evaluation passed: 'Answer:' or variant followed by text found.
+2026-07-12 19:25:47,678 INFO router.main: Modified local LLM answer successfully passed evaluator gate.
+2026-07-12 19:25:47,678 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:25:47,678 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:25:47,678 INFO router.main: Solving prompt group 8/20 (represented by task_id: smoke-factual-02)
+2026-07-12 19:25:47,678 DEBUG router.classifier: Classifying prompt: Explain how photosynthesis works and why it matters for life on Earth....
+2026-07-12 19:25:47,679 INFO router.classifier: Prompt classified as 'factual information' (fallback)
+2026-07-12 19:25:47,679 INFO router.main: Processing task: category='factual information'
+2026-07-12 19:25:47,679 INFO router.main: Calling local LLM...
+2026-07-12 19:25:47,679 INFO router.main: Local LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'Explain how photosynthesis works and why it matters for life on Earth.'
+2026-07-12 19:25:47,679 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:25:47,679 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:25:53,915 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '<|channel>
 Photosynthesis converts light energy, carbon dioxide, and water into glucose and oxygen, using chlorophyll. It is vital because it produces the oxygen we breathe and forms the base of most food chains.'
-2026-07-12 15:51:43,554 INFO router.main: Local LLM Full Output Response: 'Photosynthesis converts light energy, carbon dioxide, and water into glucose and oxygen, using chlorophyll. It is vital because it produces the oxygen we breathe and forms the base of most food chains.'
-2026-07-12 15:51:43,554 INFO router.evaluator: Evaluating answer for category 'factual information'
-2026-07-12 15:51:43,554 WARNING router.evaluator.factual: Factual evaluation failed: 'Answer:' or variant with text not found.
-2026-07-12 15:51:43,555 INFO router.main: Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.
-2026-07-12 15:51:43,555 INFO router.evaluator: Evaluating answer for category 'factual information'
-2026-07-12 15:51:43,555 INFO router.evaluator.factual: Factual evaluation passed: 'Answer:' or variant followed by text found.
-2026-07-12 15:51:43,555 INFO router.main: Modified local LLM answer successfully passed evaluator gate.
-2026-07-12 15:51:43,555 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:51:43,555 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:51:43,556 INFO router.main: Solving prompt group 9/20 (represented by task_id: smoke-logic-01)
-2026-07-12 15:51:43,556 DEBUG router.classifier: Classifying prompt: All roses are flowers. Some flowers fade quickly. Can we conclude that some roses fade quickly? Expl...
-2026-07-12 15:51:43,556 INFO router.classifier: Prompt classified as 'factual information' (fallback)
-2026-07-12 15:51:43,556 INFO router.main: Processing task: category='factual information'
-2026-07-12 15:51:43,556 INFO router.main: Calling local LLM...
-2026-07-12 15:51:43,556 INFO router.main: Local LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'All roses are flowers. Some flowers fade quickly. Can we conclude that some roses fade quickly? Explain your reasoning.'
-2026-07-12 15:51:43,556 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:51:43,556 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:51:49,213 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'No, you cannot conclude this. The fact that some flowers fade quickly does not tell us anything about the subset of flowers called roses.'
-2026-07-12 15:51:49,213 INFO router.main: Local LLM Full Output Response: 'No, you cannot conclude this. The fact that some flowers fade quickly does not tell us anything about the subset of flowers called roses.'
-2026-07-12 15:51:49,213 INFO router.evaluator: Evaluating answer for category 'factual information'
-2026-07-12 15:51:49,213 WARNING router.evaluator.factual: Factual evaluation failed: 'Answer:' or variant with text not found.
-2026-07-12 15:51:49,213 INFO router.main: Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.
-2026-07-12 15:51:49,213 INFO router.evaluator: Evaluating answer for category 'factual information'
-2026-07-12 15:51:49,213 INFO router.evaluator.factual: Factual evaluation passed: 'Answer:' or variant followed by text found.
-2026-07-12 15:51:49,213 INFO router.main: Modified local LLM answer successfully passed evaluator gate.
-2026-07-12 15:51:49,213 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:51:49,214 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:51:49,214 INFO router.main: Solving prompt group 10/20 (represented by task_id: smoke-logic-02)
-2026-07-12 15:51:49,214 DEBUG router.classifier: Classifying prompt: Three friends — Alice, Bob, and Carol — each own a different pet: a cat, a dog, and a parrot. Alice ...
-2026-07-12 15:51:49,218 INFO router.classifier: Prompt classified as 'logical/deductive reasoning' (matched keyword rule)
-2026-07-12 15:51:49,218 INFO router.main: Processing task: category='logical/deductive reasoning'
-2026-07-12 15:51:49,218 INFO router.main: Calling local LLM...
-2026-07-12 15:51:49,218 INFO router.main: Local LLM Input - System Prompt: 'Deduce briefly. End with 'Answer: <conclusion>'.' | User Prompt: 'Three friends — Alice, Bob, and Carol — each own a different pet: a cat, a dog, and a parrot. Alice does not own the dog. Bob is allergic to feathers. Carol owns the cat. Who owns which pet?'
-2026-07-12 15:51:49,218 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:51:49,218 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:51:56,877 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'Alice and Bob are both ruled out for the cat, so Alice must own the parrot.
+2026-07-12 19:25:53,915 INFO router.main: Local LLM Full Output Response: 'Photosynthesis converts light energy, carbon dioxide, and water into glucose and oxygen, using chlorophyll. It is vital because it produces the oxygen we breathe and forms the base of most food chains.'
+2026-07-12 19:25:53,915 INFO router.evaluator: Evaluating answer for category 'factual information'
+2026-07-12 19:25:53,916 WARNING router.evaluator.factual: Factual evaluation failed: 'Answer:' or variant with text not found.
+2026-07-12 19:25:53,916 INFO router.main: Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.
+2026-07-12 19:25:53,916 INFO router.evaluator: Evaluating answer for category 'factual information'
+2026-07-12 19:25:53,916 INFO router.evaluator.factual: Factual evaluation passed: 'Answer:' or variant followed by text found.
+2026-07-12 19:25:53,916 INFO router.main: Modified local LLM answer successfully passed evaluator gate.
+2026-07-12 19:25:53,916 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:25:53,917 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:25:53,917 INFO router.main: Solving prompt group 9/20 (represented by task_id: smoke-logic-01)
+2026-07-12 19:25:53,917 DEBUG router.classifier: Classifying prompt: All roses are flowers. Some flowers fade quickly. Can we conclude that some roses fade quickly? Expl...
+2026-07-12 19:25:53,917 INFO router.classifier: Prompt classified as 'factual information' (fallback)
+2026-07-12 19:25:53,917 INFO router.main: Processing task: category='factual information'
+2026-07-12 19:25:53,917 INFO router.main: Calling local LLM...
+2026-07-12 19:25:53,917 INFO router.main: Local LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'All roses are flowers. Some flowers fade quickly. Can we conclude that some roses fade quickly? Explain your reasoning.'
+2026-07-12 19:25:53,917 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:25:53,918 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:25:59,884 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'No, you cannot conclude this. The fact that some flowers fade quickly does not tell us anything about the subset of flowers called roses.'
+2026-07-12 19:25:59,884 INFO router.main: Local LLM Full Output Response: 'No, you cannot conclude this. The fact that some flowers fade quickly does not tell us anything about the subset of flowers called roses.'
+2026-07-12 19:25:59,884 INFO router.evaluator: Evaluating answer for category 'factual information'
+2026-07-12 19:25:59,884 WARNING router.evaluator.factual: Factual evaluation failed: 'Answer:' or variant with text not found.
+2026-07-12 19:25:59,885 INFO router.main: Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.
+2026-07-12 19:25:59,885 INFO router.evaluator: Evaluating answer for category 'factual information'
+2026-07-12 19:25:59,885 INFO router.evaluator.factual: Factual evaluation passed: 'Answer:' or variant followed by text found.
+2026-07-12 19:25:59,885 INFO router.main: Modified local LLM answer successfully passed evaluator gate.
+2026-07-12 19:25:59,885 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:25:59,885 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:25:59,886 INFO router.main: Solving prompt group 10/20 (represented by task_id: smoke-logic-02)
+2026-07-12 19:25:59,886 DEBUG router.classifier: Classifying prompt: Three friends — Alice, Bob, and Carol — each own a different pet: a cat, a dog, and a parrot. Alice ...
+2026-07-12 19:25:59,886 INFO router.classifier: Prompt classified as 'logical/deductive reasoning' (matched keyword rule)
+2026-07-12 19:25:59,886 INFO router.main: Processing task: category='logical/deductive reasoning'
+2026-07-12 19:25:59,886 INFO router.main: Calling local LLM...
+2026-07-12 19:25:59,886 INFO router.main: Local LLM Input - System Prompt: 'Deduce briefly. End with 'Answer: <conclusion>'.' | User Prompt: 'Three friends — Alice, Bob, and Carol — each own a different pet: a cat, a dog, and a parrot. Alice does not own the dog. Bob is allergic to feathers. Carol owns the cat. Who owns which pet?'
+2026-07-12 19:25:59,886 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:25:59,886 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:26:07,440 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'Alice and Bob are both ruled out for the cat, so Alice must own the parrot.
 Answer: Alice owns the parrot, Bob owns the dog, and Carol owns the cat.'
-2026-07-12 15:51:56,878 INFO router.main: Local LLM Full Output Response: 'Alice and Bob are both ruled out for the cat, so Alice must own the parrot.
+2026-07-12 19:26:07,441 INFO router.main: Local LLM Full Output Response: 'Alice and Bob are both ruled out for the cat, so Alice must own the parrot.
 Answer: Alice owns the parrot, Bob owns the dog, and Carol owns the cat.'
-2026-07-12 15:51:56,878 INFO router.evaluator: Evaluating answer for category 'logical/deductive reasoning'
-2026-07-12 15:51:56,878 INFO router.evaluator.logic: Logic evaluation passed: 'Answer:' or variant followed by text found.
-2026-07-12 15:51:56,878 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:51:56,878 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:51:56,878 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:51:56,879 INFO router.main: Solving prompt group 11/20 (represented by task_id: smoke-logic-03)
-2026-07-12 15:51:56,879 DEBUG router.classifier: Classifying prompt: If it rains, the picnic is cancelled. The picnic was not cancelled. What can you logically conclude ...
-2026-07-12 15:51:56,879 INFO router.classifier: Prompt classified as 'factual information' (fallback)
-2026-07-12 15:51:56,879 INFO router.main: Processing task: category='factual information'
-2026-07-12 15:51:56,879 INFO router.main: Calling local LLM...
-2026-07-12 15:51:56,879 INFO router.main: Local LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'If it rains, the picnic is cancelled. The picnic was not cancelled. What can you logically conclude about the weather?'
-2026-07-12 15:51:56,879 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:51:56,879 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:51:59,786 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'The weather is not rainy.'
-2026-07-12 15:51:59,786 INFO router.main: Local LLM Full Output Response: 'The weather is not rainy.'
-2026-07-12 15:51:59,786 INFO router.evaluator: Evaluating answer for category 'factual information'
-2026-07-12 15:51:59,786 WARNING router.evaluator.factual: Factual evaluation failed: 'Answer:' or variant with text not found.
-2026-07-12 15:51:59,786 INFO router.main: Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.
-2026-07-12 15:51:59,786 INFO router.evaluator: Evaluating answer for category 'factual information'
-2026-07-12 15:51:59,786 INFO router.evaluator.factual: Factual evaluation passed: 'Answer:' or variant followed by text found.
-2026-07-12 15:51:59,787 INFO router.main: Modified local LLM answer successfully passed evaluator gate.
-2026-07-12 15:51:59,787 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:51:59,787 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:51:59,787 INFO router.main: Solving prompt group 12/20 (represented by task_id: smoke-math-01)
-2026-07-12 15:51:59,787 DEBUG router.classifier: Classifying prompt: A shirt costs $80 and is discounted by 25%. A sales tax of 8% is then applied to the discounted pric...
-2026-07-12 15:51:59,788 INFO router.classifier: Prompt classified as 'mathematical reasoning' (matched keyword rule)
-2026-07-12 15:51:59,788 INFO router.main: Processing task: category='mathematical reasoning'
-2026-07-12 15:51:59,788 INFO router.main: Calling local LLM...
-2026-07-12 15:51:59,788 INFO router.main: Local LLM Input - System Prompt: 'Solve briefly. End with 'Answer: <number>'.' | User Prompt: 'A shirt costs $80 and is discounted by 25%. A sales tax of 8% is then applied to the discounted price. Calculate the final price.'
-2026-07-12 15:51:59,788 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:51:59,788 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:52:07,745 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'Discounted price: $80 × 0.75 = $60. With 8% tax: $60 × 1.08 = $64.8.
+2026-07-12 19:26:07,441 INFO router.evaluator: Evaluating answer for category 'logical/deductive reasoning'
+2026-07-12 19:26:07,441 INFO router.evaluator.logic: Logic evaluation passed: 'Answer:' or variant followed by text found.
+2026-07-12 19:26:07,441 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:26:07,441 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:26:07,442 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:26:07,442 INFO router.main: Solving prompt group 11/20 (represented by task_id: smoke-logic-03)
+2026-07-12 19:26:07,442 DEBUG router.classifier: Classifying prompt: If it rains, the picnic is cancelled. The picnic was not cancelled. What can you logically conclude ...
+2026-07-12 19:26:07,442 INFO router.classifier: Prompt classified as 'factual information' (fallback)
+2026-07-12 19:26:07,442 INFO router.main: Processing task: category='factual information'
+2026-07-12 19:26:07,443 INFO router.main: Calling local LLM...
+2026-07-12 19:26:07,443 INFO router.main: Local LLM Input - System Prompt: 'Answer accurately in 1-3 sentences.' | User Prompt: 'If it rains, the picnic is cancelled. The picnic was not cancelled. What can you logically conclude about the weather?'
+2026-07-12 19:26:07,443 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:26:07,443 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:26:10,551 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'The weather is not rainy.'
+2026-07-12 19:26:10,551 INFO router.main: Local LLM Full Output Response: 'The weather is not rainy.'
+2026-07-12 19:26:10,552 INFO router.evaluator: Evaluating answer for category 'factual information'
+2026-07-12 19:26:10,552 WARNING router.evaluator.factual: Factual evaluation failed: 'Answer:' or variant with text not found.
+2026-07-12 19:26:10,552 INFO router.main: Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.
+2026-07-12 19:26:10,552 INFO router.evaluator: Evaluating answer for category 'factual information'
+2026-07-12 19:26:10,552 INFO router.evaluator.factual: Factual evaluation passed: 'Answer:' or variant followed by text found.
+2026-07-12 19:26:10,552 INFO router.main: Modified local LLM answer successfully passed evaluator gate.
+2026-07-12 19:26:10,552 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:26:10,553 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:26:10,553 INFO router.main: Solving prompt group 12/20 (represented by task_id: smoke-math-01)
+2026-07-12 19:26:10,553 DEBUG router.classifier: Classifying prompt: A shirt costs $80 and is discounted by 25%. A sales tax of 8% is then applied to the discounted pric...
+2026-07-12 19:26:10,553 INFO router.classifier: Prompt classified as 'mathematical reasoning' (matched keyword rule)
+2026-07-12 19:26:10,553 INFO router.main: Processing task: category='mathematical reasoning'
+2026-07-12 19:26:10,553 INFO router.main: Calling local LLM...
+2026-07-12 19:26:10,553 INFO router.main: Local LLM Input - System Prompt: 'Solve briefly. End with 'Answer: <number>'.' | User Prompt: 'A shirt costs $80 and is discounted by 25%. A sales tax of 8% is then applied to the discounted price. Calculate the final price.'
+2026-07-12 19:26:10,553 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:26:10,554 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:26:19,430 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'Discounted price: $80 × 0.75 = $60. With 8% tax: $60 × 1.08 = $64.8.
 Answer: 64.8'
-2026-07-12 15:52:07,745 INFO router.main: Local LLM Full Output Response: 'Discounted price: $80 × 0.75 = $60. With 8% tax: $60 × 1.08 = $64.8.
+2026-07-12 19:26:19,430 INFO router.main: Local LLM Full Output Response: 'Discounted price: $80 × 0.75 = $60. With 8% tax: $60 × 1.08 = $64.8.
 Answer: 64.8'
-2026-07-12 15:52:07,745 INFO router.evaluator: Evaluating answer for category 'mathematical reasoning'
-2026-07-12 15:52:07,746 DEBUG router.evaluator.math: Math evaluation: Last sentence contains digits.
-2026-07-12 15:52:07,746 INFO router.evaluator.math: Math evaluation passed: Target sentence has exactly 1 number sequence: 64.8
-2026-07-12 15:52:07,746 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:52:07,746 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:52:07,746 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:52:07,747 INFO router.main: Solving prompt group 13/20 (represented by task_id: smoke-math-02)
-2026-07-12 15:52:07,747 DEBUG router.classifier: Classifying prompt: A company earned $120,000 in Q1. Revenue grew 15% in Q2 and then fell 10% in Q3. How much revenue di...
-2026-07-12 15:52:07,747 INFO router.classifier: Prompt classified as 'mathematical reasoning' (matched keyword rule)
-2026-07-12 15:52:07,747 INFO router.main: Processing task: category='mathematical reasoning'
-2026-07-12 15:52:07,747 INFO router.main: Calling local LLM...
-2026-07-12 15:52:07,747 INFO router.main: Local LLM Input - System Prompt: 'Solve briefly. End with 'Answer: <number>'.' | User Prompt: 'A company earned $120,000 in Q1. Revenue grew 15% in Q2 and then fell 10% in Q3. How much revenue did the company earn in Q3?'
-2026-07-12 15:52:07,747 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:52:07,747 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:52:17,549 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'Q2: $120,000 × 1.15 = $138000. Q3: $138000 × 0.9 = $124200.
+2026-07-12 19:26:19,434 INFO router.evaluator: Evaluating answer for category 'mathematical reasoning'
+2026-07-12 19:26:19,434 DEBUG router.evaluator.math: Math evaluation: Last sentence contains digits.
+2026-07-12 19:26:19,434 INFO router.evaluator.math: Math evaluation passed: Target sentence has exactly 1 number sequence: 64.8
+2026-07-12 19:26:19,434 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:26:19,434 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:26:19,435 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:26:19,435 INFO router.main: Solving prompt group 13/20 (represented by task_id: smoke-math-02)
+2026-07-12 19:26:19,435 DEBUG router.classifier: Classifying prompt: A company earned $120,000 in Q1. Revenue grew 15% in Q2 and then fell 10% in Q3. How much revenue di...
+2026-07-12 19:26:19,435 INFO router.classifier: Prompt classified as 'mathematical reasoning' (matched keyword rule)
+2026-07-12 19:26:19,435 INFO router.main: Processing task: category='mathematical reasoning'
+2026-07-12 19:26:19,435 INFO router.main: Calling local LLM...
+2026-07-12 19:26:19,435 INFO router.main: Local LLM Input - System Prompt: 'Solve briefly. End with 'Answer: <number>'.' | User Prompt: 'A company earned $120,000 in Q1. Revenue grew 15% in Q2 and then fell 10% in Q3. How much revenue did the company earn in Q3?'
+2026-07-12 19:26:19,435 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:26:19,436 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:26:31,054 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'Q2: $120,000 × 1.15 = $138000. Q3: $138000 × 0.9 = $124200.
 Answer: 124200'
-2026-07-12 15:52:17,550 INFO router.main: Local LLM Full Output Response: 'Q2: $120,000 × 1.15 = $138000. Q3: $138000 × 0.9 = $124200.
+2026-07-12 19:26:31,054 INFO router.main: Local LLM Full Output Response: 'Q2: $120,000 × 1.15 = $138000. Q3: $138000 × 0.9 = $124200.
 Answer: 124200'
-2026-07-12 15:52:17,550 INFO router.evaluator: Evaluating answer for category 'mathematical reasoning'
-2026-07-12 15:52:17,550 DEBUG router.evaluator.math: Math evaluation: Last sentence contains digits.
-2026-07-12 15:52:17,550 INFO router.evaluator.math: Math evaluation passed: Target sentence has exactly 1 number sequence: 124200
-2026-07-12 15:52:17,550 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:52:17,550 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:52:17,551 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:52:17,551 INFO router.main: Solving prompt group 14/20 (represented by task_id: smoke-math-03)
-2026-07-12 15:52:17,551 DEBUG router.classifier: Classifying prompt: Tom reads 12 pages on day one and increases his pace by 3 pages every day after. How many pages in t...
-2026-07-12 15:52:17,551 INFO router.classifier: Prompt classified as 'mathematical reasoning' (matched keyword rule)
-2026-07-12 15:52:17,551 INFO router.main: Processing task: category='mathematical reasoning'
-2026-07-12 15:52:17,551 INFO router.main: Calling local LLM...
-2026-07-12 15:52:17,551 INFO router.main: Local LLM Input - System Prompt: 'Solve briefly. End with 'Answer: <number>'.' | User Prompt: 'Tom reads 12 pages on day one and increases his pace by 3 pages every day after. How many pages in total will he have read after 7 days?'
-2026-07-12 15:52:17,551 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:52:17,552 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:52:26,709 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'Daily pages: 12, 15, 18, 21, 24, 27, 30. Sum = 127.
+2026-07-12 19:26:31,054 INFO router.evaluator: Evaluating answer for category 'mathematical reasoning'
+2026-07-12 19:26:31,055 DEBUG router.evaluator.math: Math evaluation: Last sentence contains digits.
+2026-07-12 19:26:31,055 INFO router.evaluator.math: Math evaluation passed: Target sentence has exactly 1 number sequence: 124200
+2026-07-12 19:26:31,055 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:26:31,055 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:26:31,055 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:26:31,055 INFO router.main: Solving prompt group 14/20 (represented by task_id: smoke-math-03)
+2026-07-12 19:26:31,055 DEBUG router.classifier: Classifying prompt: Tom reads 12 pages on day one and increases his pace by 3 pages every day after. How many pages in t...
+2026-07-12 19:26:31,056 INFO router.classifier: Prompt classified as 'mathematical reasoning' (matched keyword rule)
+2026-07-12 19:26:31,056 INFO router.main: Processing task: category='mathematical reasoning'
+2026-07-12 19:26:31,056 INFO router.main: Calling local LLM...
+2026-07-12 19:26:31,056 INFO router.main: Local LLM Input - System Prompt: 'Solve briefly. End with 'Answer: <number>'.' | User Prompt: 'Tom reads 12 pages on day one and increases his pace by 3 pages every day after. How many pages in total will he have read after 7 days?'
+2026-07-12 19:26:31,056 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:26:31,056 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:26:39,556 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'Daily pages: 12, 15, 18, 21, 24, 27, 30. Sum = 127.
 Answer: 127'
-2026-07-12 15:52:26,709 INFO router.main: Local LLM Full Output Response: 'Daily pages: 12, 15, 18, 21, 24, 27, 30. Sum = 127.
+2026-07-12 19:26:39,557 INFO router.main: Local LLM Full Output Response: 'Daily pages: 12, 15, 18, 21, 24, 27, 30. Sum = 127.
 Answer: 127'
-2026-07-12 15:52:26,709 INFO router.evaluator: Evaluating answer for category 'mathematical reasoning'
-2026-07-12 15:52:26,709 DEBUG router.evaluator.math: Math evaluation: Last sentence contains digits.
-2026-07-12 15:52:26,709 INFO router.evaluator.math: Math evaluation passed: Target sentence has exactly 1 number sequence: 127
-2026-07-12 15:52:26,709 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:52:26,709 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:52:26,710 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:52:26,710 INFO router.main: Solving prompt group 15/20 (represented by task_id: smoke-ner-01)
-2026-07-12 15:52:26,710 DEBUG router.classifier: Classifying prompt: Extract the named entities from this text: Tim Cook announced that Apple will open a new campus in A...
-2026-07-12 15:52:26,710 INFO router.classifier: Prompt classified as 'named entity recognition' (matched keyword rule)
-2026-07-12 15:52:26,710 INFO router.main: Processing task: category='named entity recognition'
-2026-07-12 15:52:26,710 INFO router.main: Calling local LLM...
-2026-07-12 15:52:26,710 INFO router.main: Local LLM Input - System Prompt: 'Extract named entities verbatim from the user text. Output one entity per line in exactly this format, nothing else:
+2026-07-12 19:26:39,557 INFO router.evaluator: Evaluating answer for category 'mathematical reasoning'
+2026-07-12 19:26:39,557 DEBUG router.evaluator.math: Math evaluation: Last sentence contains digits.
+2026-07-12 19:26:39,557 INFO router.evaluator.math: Math evaluation passed: Target sentence has exactly 1 number sequence: 127
+2026-07-12 19:26:39,557 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:26:39,557 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:26:39,558 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:26:39,558 INFO router.main: Solving prompt group 15/20 (represented by task_id: smoke-ner-01)
+2026-07-12 19:26:39,558 DEBUG router.classifier: Classifying prompt: Extract the named entities from this text: Tim Cook announced that Apple will open a new campus in A...
+2026-07-12 19:26:39,558 INFO router.classifier: Prompt classified as 'named entity recognition' (matched keyword rule)
+2026-07-12 19:26:39,558 INFO router.main: Processing task: category='named entity recognition'
+2026-07-12 19:26:39,558 INFO router.main: Calling local LLM...
+2026-07-12 19:26:39,558 INFO router.main: Local LLM Input - System Prompt: 'Extract named entities verbatim from the user text. Output one entity per line in exactly this format, nothing else:
 person: <name>
 location: <name>
 organization: <name>
 date: <date>' | User Prompt: 'Extract the named entities from this text: Tim Cook announced that Apple will open a new campus in Austin, Texas in March 2026.'
-2026-07-12 15:52:26,710 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:52:26,711 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:52:33,938 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'person: Tim Cook
+2026-07-12 19:26:39,558 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:26:39,559 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:26:46,613 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'person: Tim Cook
 organization: Apple
 location: Austin
 date: March 2026'
-2026-07-12 15:52:33,939 INFO router.main: Local LLM Full Output Response: 'person: Tim Cook
+2026-07-12 19:26:46,614 INFO router.main: Local LLM Full Output Response: 'person: Tim Cook
 organization: Apple
 location: Austin
 date: March 2026'
-2026-07-12 15:52:33,939 INFO router.evaluator: Evaluating answer for category 'named entity recognition'
-2026-07-12 15:52:33,939 INFO router.evaluator.ner: NER evaluation passed with corrections:
+2026-07-12 19:26:46,614 INFO router.evaluator: Evaluating answer for category 'named entity recognition'
+2026-07-12 19:26:46,614 INFO router.evaluator.ner: NER evaluation passed with corrections:
 person: Tim Cook
 organization: Apple
 location: Austin
 date: March 2026
-2026-07-12 15:52:33,939 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:52:33,939 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:52:33,940 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:52:33,940 INFO router.main: Solving prompt group 16/20 (represented by task_id: smoke-ner-02)
-2026-07-12 15:52:33,940 DEBUG router.classifier: Classifying prompt: Identify and extract all named entities (Person, Organization, Location, Date) from the text: Angela...
-2026-07-12 15:52:33,940 INFO router.classifier: Prompt classified as 'named entity recognition' (matched keyword rule)
-2026-07-12 15:52:33,940 INFO router.main: Processing task: category='named entity recognition'
-2026-07-12 15:52:33,940 INFO router.main: Calling local LLM...
-2026-07-12 15:52:33,940 INFO router.main: Local LLM Input - System Prompt: 'Extract named entities verbatim from the user text. Output one entity per line in exactly this format, nothing else:
+2026-07-12 19:26:46,614 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:26:46,614 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:26:46,615 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:26:46,615 INFO router.main: Solving prompt group 16/20 (represented by task_id: smoke-ner-02)
+2026-07-12 19:26:46,615 DEBUG router.classifier: Classifying prompt: Identify and extract all named entities (Person, Organization, Location, Date) from the text: Angela...
+2026-07-12 19:26:46,615 INFO router.classifier: Prompt classified as 'named entity recognition' (matched keyword rule)
+2026-07-12 19:26:46,615 INFO router.main: Processing task: category='named entity recognition'
+2026-07-12 19:26:46,615 INFO router.main: Calling local LLM...
+2026-07-12 19:26:46,615 INFO router.main: Local LLM Input - System Prompt: 'Extract named entities verbatim from the user text. Output one entity per line in exactly this format, nothing else:
 person: <name>
 location: <name>
 organization: <name>
 date: <date>' | User Prompt: 'Identify and extract all named entities (Person, Organization, Location, Date) from the text: Angela Merkel met with representatives of Siemens in Berlin on 12 January 2020 to discuss energy policy.'
-2026-07-12 15:52:33,941 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:52:33,941 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:52:43,361 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'person: Angela Merkel
+2026-07-12 19:26:46,616 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:26:46,616 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:26:53,701 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'person: Angela Merkel
 organization: Siemens
 location: Berlin
 date: 12 January 2020'
-2026-07-12 15:52:43,362 INFO router.main: Local LLM Full Output Response: 'person: Angela Merkel
+2026-07-12 19:26:53,702 INFO router.main: Local LLM Full Output Response: 'person: Angela Merkel
 organization: Siemens
 location: Berlin
 date: 12 January 2020'
-2026-07-12 15:52:43,362 INFO router.evaluator: Evaluating answer for category 'named entity recognition'
-2026-07-12 15:52:43,362 INFO router.evaluator.ner: NER evaluation passed with corrections:
+2026-07-12 19:26:53,702 INFO router.evaluator: Evaluating answer for category 'named entity recognition'
+2026-07-12 19:26:53,702 INFO router.evaluator.ner: NER evaluation passed with corrections:
 person: Angela Merkel
 organization: Siemens
 location: Berlin
 date: 12 January 2020
-2026-07-12 15:52:43,362 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:52:43,362 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:52:43,362 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:52:43,363 INFO router.main: Solving prompt group 17/20 (represented by task_id: smoke-sentiment-01)
-2026-07-12 15:52:43,363 DEBUG router.classifier: Classifying prompt: Classify the sentiment of this review and justify your answer: "The delivery took two weeks and the ...
-2026-07-12 15:52:43,363 INFO router.classifier: Prompt classified as 'Sentiment Classification' (matched keyword rule)
-2026-07-12 15:52:43,363 INFO router.main: Processing task: category='Sentiment Classification'
-2026-07-12 15:52:43,363 INFO router.main: Calling local LLM...
-2026-07-12 15:52:43,363 INFO router.main: Local LLM Input - User Prompt: 'Classify the sentiment of this review and justify your answer: "The delivery took two weeks and the box arrived crushed, but honestly the headphones inside sound incredible."'
-2026-07-12 15:52:43,363 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:52:43,363 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:52:57,525 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '<|channel>
+2026-07-12 19:26:53,702 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:26:53,702 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:26:53,703 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:26:53,703 INFO router.main: Solving prompt group 17/20 (represented by task_id: smoke-sentiment-01)
+2026-07-12 19:26:53,703 DEBUG router.classifier: Classifying prompt: Classify the sentiment of this review and justify your answer: "The delivery took two weeks and the ...
+2026-07-12 19:26:53,703 INFO router.classifier: Prompt classified as 'Sentiment Classification' (matched keyword rule)
+2026-07-12 19:26:53,703 INFO router.main: Processing task: category='Sentiment Classification'
+2026-07-12 19:26:53,703 INFO router.main: Calling local LLM...
+2026-07-12 19:26:53,704 INFO router.main: Local LLM Input - User Prompt: 'Classify the sentiment of this review and justify your answer: "The delivery took two weeks and the box arrived crushed, but honestly the headphones inside sound incredible."'
+2026-07-12 19:26:53,704 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:26:53,704 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:27:07,121 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '<|channel>
 Sentiment: Mixed (leaning positive)
 Justification: The review criticizes the delivery (delivery and box) but praises the headphones. The positive and negative points are stated factually without strong emotional language, so the overall feeling is balanced.
 model
 <|channel>
 Sentiment: Mixed
 Justification: The review criticizes the delivery (delivery and box) but praises the headphones. The positive and negative points are stated factually without strong emotional language, so the overall feeling is balanced.'
-2026-07-12 15:52:57,526 INFO router.main: Local LLM Full Output Response: '<|channel>
+2026-07-12 19:27:07,122 INFO router.main: Local LLM Full Output Response: '<|channel>
 Sentiment: Mixed
 Justification: The review criticizes the delivery (delivery and box) but praises the headphones. The positive and negative points are stated factually without strong emotional language, so the overall feeling is balanced.'
-2026-07-12 15:52:57,526 INFO router.evaluator: Evaluating answer for category 'Sentiment Classification'
-2026-07-12 15:52:57,526 INFO router.evaluator.sentiment: Sentiment evaluation passed: Found 'positive' in answer.
-2026-07-12 15:52:57,526 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:52:57,526 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:52:57,527 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:52:57,527 INFO router.main: Solving prompt group 18/20 (represented by task_id: smoke-sentiment-02)
-2026-07-12 15:52:57,527 DEBUG router.classifier: Classifying prompt: Label the sentiment (positive, negative, or neutral) of the following tweet and explain why: "So the...
-2026-07-12 15:52:57,527 INFO router.classifier: Prompt classified as 'Sentiment Classification' (matched keyword rule)
-2026-07-12 15:52:57,527 INFO router.main: Processing task: category='Sentiment Classification'
-2026-07-12 15:52:57,527 INFO router.main: Calling local LLM...
-2026-07-12 15:52:57,527 INFO router.main: Local LLM Input - User Prompt: 'Label the sentiment (positive, negative, or neutral) of the following tweet and explain why: "So the app updated again and now I can't find any of my playlists. Great job, guys."'
-2026-07-12 15:52:57,527 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:52:57,528 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:53:20,299 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '<|channel>thought
+2026-07-12 19:27:07,125 INFO router.evaluator: Evaluating answer for category 'Sentiment Classification'
+2026-07-12 19:27:07,125 INFO router.evaluator.sentiment: Sentiment evaluation passed: Found 'positive' in answer.
+2026-07-12 19:27:07,125 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:27:07,125 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:27:07,125 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:27:07,125 INFO router.main: Solving prompt group 18/20 (represented by task_id: smoke-sentiment-02)
+2026-07-12 19:27:07,126 DEBUG router.classifier: Classifying prompt: Label the sentiment (positive, negative, or neutral) of the following tweet and explain why: "So the...
+2026-07-12 19:27:07,126 INFO router.classifier: Prompt classified as 'Sentiment Classification' (matched keyword rule)
+2026-07-12 19:27:07,126 INFO router.main: Processing task: category='Sentiment Classification'
+2026-07-12 19:27:07,126 INFO router.main: Calling local LLM...
+2026-07-12 19:27:07,126 INFO router.main: Local LLM Input - User Prompt: 'Label the sentiment (positive, negative, or neutral) of the following tweet and explain why: "So the app updated again and now I can't find any of my playlists. Great job, guys."'
+2026-07-12 19:27:07,126 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:27:07,126 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:27:27,487 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: '<|channel>thought
 Thinking Process:
 1.  **Analyze the text:** "So the app updated again and now I can't find any of my playlists. Great job, guys."
 2.  **Identify the core emotion/opinion:** The first clause complains about a broken feature (lost playlists). The second clause praises the developers (Great job).
@@ -449,48 +451,48 @@ Thinking Process:
 5.  **Formulate the explanation:** Explain that the user is complaining about the app.<channel|>Sentiment: negative.
 
 The user criticizes the app for losing their playlists, which is a complaint about the service.'
-2026-07-12 15:53:20,299 INFO router.main: Local LLM Full Output Response: 'Sentiment: negative.
+2026-07-12 19:27:27,488 INFO router.main: Local LLM Full Output Response: 'Sentiment: negative.
 
 The user criticizes the app for losing their playlists, which is a complaint about the service.'
-2026-07-12 15:53:20,299 INFO router.evaluator: Evaluating answer for category 'Sentiment Classification'
-2026-07-12 15:53:20,300 INFO router.evaluator.sentiment: Sentiment evaluation passed: Found 'negative' in answer.
-2026-07-12 15:53:20,300 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:53:20,300 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:53:20,300 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:53:20,300 INFO router.main: Solving prompt group 19/20 (represented by task_id: smoke-summarize-01)
-2026-07-12 15:53:20,300 DEBUG router.classifier: Classifying prompt: Provide a concise summary of the following text: The city council voted on Tuesday to approve the ne...
-2026-07-12 15:53:20,301 INFO router.classifier: Prompt classified as 'text summarization' (matched _SUMMARY_KW)
-2026-07-12 15:53:20,301 INFO router.main: Processing task: category='text summarization'
-2026-07-12 15:53:20,301 INFO router.main: Calling local LLM...
-2026-07-12 15:53:20,301 INFO router.main: Local LLM Input - System Prompt: 'Output summary only. Strictly obey limits. No preamble or prefixes.' | User Prompt: 'Provide a concise summary of the following text:
+2026-07-12 19:27:27,488 INFO router.evaluator: Evaluating answer for category 'Sentiment Classification'
+2026-07-12 19:27:27,488 INFO router.evaluator.sentiment: Sentiment evaluation passed: Found 'negative' in answer.
+2026-07-12 19:27:27,488 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:27:27,488 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:27:27,489 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:27:27,489 INFO router.main: Solving prompt group 19/20 (represented by task_id: smoke-summarize-01)
+2026-07-12 19:27:27,489 DEBUG router.classifier: Classifying prompt: Provide a concise summary of the following text: The city council voted on Tuesday to approve the ne...
+2026-07-12 19:27:27,489 INFO router.classifier: Prompt classified as 'text summarization' (matched _SUMMARY_KW)
+2026-07-12 19:27:27,489 INFO router.main: Processing task: category='text summarization'
+2026-07-12 19:27:27,489 INFO router.main: Calling local LLM...
+2026-07-12 19:27:27,489 INFO router.main: Local LLM Input - System Prompt: 'Output summary only. Strictly obey limits. No preamble or prefixes.' | User Prompt: 'Provide a concise summary of the following text:
 The city council voted on Tuesday to approve the new transit plan. The plan includes three new bus rapid transit lines and extends the light rail to the airport. Construction is expected to begin next spring and will be funded through a combination of federal grants and a small increase in the local sales tax. Officials said the first line should open to riders within four years, though some residents raised concerns about construction noise and disruptions to existing routes during the build-out period.'
-2026-07-12 15:53:20,301 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:53:20,301 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:53:33,500 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'The city council approved a new transit plan including three new bus rapid transit lines, funded through federal grants and a small sales tax. Construction is expected to begin next spring and will be funded through a combination of federal grants and a small increase in the local sales tax, though some residents raised concerns about construction noise.'
-2026-07-12 15:53:33,500 INFO router.main: Local LLM Full Output Response: 'The city council approved a new transit plan including three new bus rapid transit lines, funded through federal grants and a small sales tax. Construction is expected to begin next spring and will be funded through a combination of federal grants and a small increase in the local sales tax, though some residents raised concerns about construction noise.'
-2026-07-12 15:53:33,501 INFO router.evaluator: Evaluating answer for category 'text summarization'
-2026-07-12 15:53:33,501 INFO router.evaluator.summarization: Summary evaluation passed.
-2026-07-12 15:53:33,501 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:53:33,501 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:53:33,501 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:53:33,502 INFO router.main: Solving prompt group 20/20 (represented by task_id: smoke-summarize-02)
-2026-07-12 15:53:33,502 DEBUG router.classifier: Classifying prompt: Summarize the following in two sentences: Researchers at the university announced a breakthrough in ...
-2026-07-12 15:53:33,502 INFO router.classifier: Prompt classified as 'text summarization' (matched _SUMMARY_KW)
-2026-07-12 15:53:33,502 INFO router.main: Processing task: category='text summarization'
-2026-07-12 15:53:33,502 INFO router.main: Calling local LLM...
-2026-07-12 15:53:33,502 INFO router.main: Local LLM Input - System Prompt: 'Output summary only. Strictly obey limits. No preamble or prefixes.' | User Prompt: 'Summarize the following in two sentences:
+2026-07-12 19:27:27,490 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:27:27,490 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:27:40,027 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'The city council approved a new transit plan including three new bus rapid transit lines, funded through federal grants and a small sales tax. Construction is expected to begin next spring and will be funded through a combination of federal grants and a small increase in the local sales tax, though some residents raised concerns about construction noise.'
+2026-07-12 19:27:40,028 INFO router.main: Local LLM Full Output Response: 'The city council approved a new transit plan including three new bus rapid transit lines, funded through federal grants and a small sales tax. Construction is expected to begin next spring and will be funded through a combination of federal grants and a small increase in the local sales tax, though some residents raised concerns about construction noise.'
+2026-07-12 19:27:40,029 INFO router.evaluator: Evaluating answer for category 'text summarization'
+2026-07-12 19:27:40,029 INFO router.evaluator.summarization: Summary evaluation passed.
+2026-07-12 19:27:40,029 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:27:40,029 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:27:40,030 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:27:40,030 INFO router.main: Solving prompt group 20/20 (represented by task_id: smoke-summarize-02)
+2026-07-12 19:27:40,030 DEBUG router.classifier: Classifying prompt: Summarize the following in two sentences: Researchers at the university announced a breakthrough in ...
+2026-07-12 19:27:40,030 INFO router.classifier: Prompt classified as 'text summarization' (matched _SUMMARY_KW)
+2026-07-12 19:27:40,030 INFO router.main: Processing task: category='text summarization'
+2026-07-12 19:27:40,030 INFO router.main: Calling local LLM...
+2026-07-12 19:27:40,030 INFO router.main: Local LLM Input - System Prompt: 'Output summary only. Strictly obey limits. No preamble or prefixes.' | User Prompt: 'Summarize the following in two sentences:
 Researchers at the university announced a breakthrough in solid-state battery technology that could double the range of electric vehicles. The new design replaces the liquid electrolyte with a ceramic material, which improves safety by eliminating the risk of fire and allows the battery to charge to eighty percent capacity in under fifteen minutes. The team cautioned that manufacturing the ceramic layer at scale remains a significant challenge, and commercial production is unlikely before the end of the decade. Several automakers have already expressed interest in licensing the technology, and the university has filed patents in the United States, Europe, and Japan.'
-2026-07-12 15:53:33,502 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
-2026-07-12 15:53:33,502 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
-2026-07-12 15:53:49,507 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'Researchers at the university announced a breakthrough in solid-state battery technology: a new design featuring a ceramic layer improves safety and allows the battery to charge to eighty percent in under fifteen minutes. The team cautioned that manufacturing the ceramic layer at scale remains a significant challenge, and commercial production is unlikely before the end of the decade.'
-2026-07-12 15:53:49,508 INFO router.main: Local LLM Full Output Response: 'Researchers at the university announced a breakthrough in solid-state battery technology: a new design featuring a ceramic layer improves safety and allows the battery to charge to eighty percent in under fifteen minutes. The team cautioned that manufacturing the ceramic layer at scale remains a significant challenge, and commercial production is unlikely before the end of the decade.'
-2026-07-12 15:53:49,508 INFO router.evaluator: Evaluating answer for category 'text summarization'
-2026-07-12 15:53:49,508 INFO router.evaluator.summarization: Summary evaluation passed.
-2026-07-12 15:53:49,508 INFO router.main: Local LLM answer successfully passed evaluator gate.
-2026-07-12 15:53:49,508 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:53:49,509 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:53:49,509 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
-2026-07-12 15:53:49,510 INFO router.main: Atomically updated results file: ./output/results.json
-2026-07-12 15:53:49,510 INFO router.main: Pipeline processing completed.
-2026-07-12 15:53:49,510 INFO router.local_llm_server: Terminating llama-server background process (PID 206691)...
-2026-07-12 15:53:49,876 INFO router.local_llm_server: llama-server background process terminated successfully.
+2026-07-12 19:27:40,030 INFO router.llm_client: Making local LLM call to model 'gemma-4-e2b-it.Q4_K_M.gguf' via /completion endpoint (requesting logprobs via n_probs)
+2026-07-12 19:27:40,031 DEBUG router.llm_client: Sending POST to http://127.0.0.1:8080/completion (attempt 1/3). Payload: ['prompt', 'n_probs']
+2026-07-12 19:27:53,585 INFO router.gemma_parser: Parsing Gemma 4 output. Raw text: 'Researchers at the university announced a breakthrough in solid-state battery technology: a new design featuring a ceramic layer improves safety and allows the battery to charge to eighty percent in under fifteen minutes. The team cautioned that manufacturing the ceramic layer at scale remains a significant challenge, and commercial production is unlikely before the end of the decade.'
+2026-07-12 19:27:53,585 INFO router.main: Local LLM Full Output Response: 'Researchers at the university announced a breakthrough in solid-state battery technology: a new design featuring a ceramic layer improves safety and allows the battery to charge to eighty percent in under fifteen minutes. The team cautioned that manufacturing the ceramic layer at scale remains a significant challenge, and commercial production is unlikely before the end of the decade.'
+2026-07-12 19:27:53,586 INFO router.evaluator: Evaluating answer for category 'text summarization'
+2026-07-12 19:27:53,586 INFO router.evaluator.summarization: Summary evaluation passed.
+2026-07-12 19:27:53,586 INFO router.main: Local LLM answer successfully passed evaluator gate.
+2026-07-12 19:27:53,587 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:27:53,587 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:27:53,587 DEBUG router.main: Writing 20 results atomically to ./output/results.json via ./output/results.json.tmp
+2026-07-12 19:27:53,589 INFO router.main: Atomically updated results file: ./output/results.json
+2026-07-12 19:27:53,590 INFO router.main: Pipeline processing completed.
+2026-07-12 19:27:53,590 INFO router.local_llm_server: Terminating llama-server background process (PID 213847)...
+2026-07-12 19:27:53,904 INFO router.local_llm_server: llama-server background process terminated successfully.
