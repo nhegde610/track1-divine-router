@@ -2,15 +2,15 @@
 FROM python:3.10-slim AS llama-build
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        git cmake build-essential ca-certificates \
+    git cmake build-essential ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 RUN git clone --depth 1 https://github.com/ggml-org/llama.cpp /llama.cpp \
     && cmake -S /llama.cpp -B /llama.cpp/build \
-        -DCMAKE_BUILD_TYPE=Release \
-        -DGGML_NATIVE=OFF \
-        -DBUILD_SHARED_LIBS=OFF \
-        -DLLAMA_CURL=OFF \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DGGML_NATIVE=OFF \
+    -DBUILD_SHARED_LIBS=OFF \
+    -DLLAMA_CURL=OFF \
     && cmake --build /llama.cpp/build --target llama-server -j"$(nproc)"
 
 # Stage 2: Runtime Environment
@@ -20,7 +20,7 @@ WORKDIR /app
 
 # Install runtime dependencies (libgomp1 is required by llama.cpp)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        libgomp1 curl ca-certificates \
+    libgomp1 curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy the compiled llama-server binary to /app/llama-server
@@ -30,7 +30,7 @@ RUN chmod +x /app/llama-server
 # Copy requirements and install python dependencies
 COPY requirements.txt .
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential git \
+    build-essential git \
     && pip install --no-cache-dir -r requirements.txt \
     && python -c "import nltk; nltk.download('punkt'); nltk.download('punkt_tab')" \
     && python -m textblob.download_corpora \
@@ -42,13 +42,13 @@ COPY gemma-4-e2b-it.Q4_K_M.gguf /app/gemma-4-e2b-it.Q4_K_M.gguf
 
 # Copy only the relevant application modules
 COPY config.py prompts_config.py classifier.py vader_sentiment.py \
-     sentiment_analyzer.py text_summarizer.py perplexity.py \
-     local_llm_server.py llm_client.py gemma_parser.py evaluator.py main.py ./
+    sentiment_analyzer.py text_summarizer.py perplexity.py \
+    local_llm_server.py llm_client.py gemma_parser.py evaluator.py main.py ./
 COPY fallback ./fallback
 COPY evaluator_helpers ./evaluator_helpers
 
 # Copy input and create output directories
-COPY input ./input
+RUN mkdir -p ./input
 RUN mkdir -p ./output
 
 # Make sure we point config to correct location (default in config is relative)

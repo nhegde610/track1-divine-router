@@ -9,7 +9,7 @@
   },
   {
     "task_id": "smoke-codegen-03",
-    "answer": "```python\ndef merge(a, b):\n    merged = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] < b[j]:\n            merged.append(a[i])\n            i += 1\n        else:\n            merged.append(b[j])\n            j += 1\n    merged.extend(a[i:])\n    merged.extend(b[j:])\n    return merged\nassert merge([3, 5], [1, 2]) == [1, 2, 3, 5]\n```"
+    "answer": "```python\ndef merge(a, b):\n    result = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] < b[j]:\n            result.append(a[i])\n            i += 1\n        else:\n            result.append(b[j])\n            j += 1\n    result.extend(a[i:])\n    result.extend(b[j:])\n    return result\nassert merge([3, 5], [1, 2]) == [1, 2, 3, 5]\n```"
   },
   {
     "task_id": "smoke-debug-01",
@@ -17,27 +17,27 @@
   },
   {
     "task_id": "smoke-debug-02",
-    "answer": "```python\ndef remove_first(items, target):\n    try:\n        index = items.index(target)\n        return items.pop(index)\n    except ValueError:\n        return None\nassert remove_first([1, 2, 1], 1) == 1 and [2, 1] == [2, 1]\n```\nThe original code raises a ValueError if the target is not found, and modifies the list while iterating over it, leading to skipped elements."
+    "answer": "```python\ndef remove_first_occurrence(items, target):\n    try:\n        index = items.index(target)\n        return items.pop(index)\n    except ValueError:\n        return None\nassert remove_first_occurrence([1, 2, 1], 1) == 1\n```\nThe original code throws a ValueError if the target is not found. The fixed code uses list.index() and .pop() to safely remove the first matching item and returns it."
   },
   {
     "task_id": "smoke-debug-03",
-    "answer": "```java\npublic int wordCount(String s) {\n    return (s == null ? 0 : s.split(\" \").length);\n}\nassert wordCount(null) == 0;\n```"
+    "answer": "```java\npublic int wordCount(String s) {\n    return (s == null ? 0 : s.split(\" \").length);\n}\nassert wordCount(\"a b c\") == 3 && wordCount(null) == 0;\n```"
   },
   {
     "task_id": "smoke-factual-01",
-    "answer": "Answer: HTTP transfers data in plain text, while HTTPS wraps the same protocol in TLS encryption, protecting the data from eavesdropping and tampering and authenticating the server with a certificate."
+    "answer": "Answer: HTTP transfers data in plain text, readable by anyone monitoring the network. HTTPS wraps the same protocol in TLS encryption, protecting the data from eavesdropping and tampering and authenticating the server."
   },
   {
     "task_id": "smoke-factual-02",
-    "answer": "Answer: Photosynthesis converts light energy, carbon dioxide, and water into glucose and oxygen, using chlorophyll. It is vital because it produces the oxygen we breathe and forms the base of most food chains."
+    "answer": "Answer: Photosynthesis converts light energy into chemical energy using carbon dioxide and water, storing it in glucose and releasing oxygen. It is the primary source of the oxygen and the base of nearly all food chains, supporting aerobic life."
   },
   {
     "task_id": "smoke-logic-01",
-    "answer": "Answer: No, you cannot conclude this. The fact that some flowers fade quickly does not tell us anything about the subset of flowers called roses."
+    "answer": "Answer: No, you cannot conclude this. The fact that some flowers fade quickly does not tell us anything about the subset of flowers known as roses."
   },
   {
     "task_id": "smoke-logic-02",
-    "answer": "Alice and Bob are both ruled out for the cat, so Alice must own the parrot.\nAnswer: Alice owns the parrot, Bob owns the dog, and Carol owns the cat."
+    "answer": "Alice and Bob are both ruled out for the cat, so Alice must own the parrot. This leaves the dog for Bob.\nAnswer: Alice owns the parrot, Bob owns the dog, and Carol owns the cat."
   },
   {
     "task_id": "smoke-logic-03",
@@ -65,18 +65,18 @@
   },
   {
     "task_id": "smoke-sentiment-01",
-    "answer": "<|channel>\nSentiment: Mixed\nJustification: The review criticizes the delivery (delivery and box) but praises the headphones. The positive and negative points are stated factually without strong emotional language, so the overall feeling is balanced."
+    "answer": "<|channel>\nSentiment: Mixed (leaning positive)\nJustification: The review criticizes the delivery (delivery and box), but strongly praises the headphones. The explicit positive statement (\"sound incredible\") outweighs the complaints about logistics, making the overall tone positive."
   },
   {
     "task_id": "smoke-sentiment-02",
-    "answer": "Sentiment: negative.\n\nThe user criticizes the app for losing their playlists, which is a complaint about the service."
+    "answer": "Sentiment: Positive.\nThe review starts with a complaint about the app (it no longer lets the user find playlists) but ends with explicit praise (\"Great job\"), making the overall tone positive."
   },
   {
     "task_id": "smoke-summarize-01",
-    "answer": "The city council approved a new transit plan including three new bus rapid transit lines, funded through federal grants and a small sales tax. Construction is expected to begin next spring and will be funded through a combination of federal grants and a small increase in the local sales tax, though some residents raised concerns about construction noise."
+    "answer": "The city council approved a transit plan including three new bus rapid transit lines, funded through federal grants and a small sales tax. Construction is expected to begin next spring, though some residents raised concerns about noise and disruptions."
   },
   {
     "task_id": "smoke-summarize-02",
-    "answer": "Researchers at the university announced a breakthrough in solid-state battery technology: a new design featuring a ceramic layer improves safety and allows the battery to charge to eighty percent in under fifteen minutes. The team cautioned that manufacturing the ceramic layer at scale remains a significant challenge, and commercial production is unlikely before the end of the decade."
+    "answer": "Researchers at the university announced a breakthrough in solid-state battery technology that could double the range of electric vehicles. The team cautioned that manufacturing the ceramic layer at scale remains a significant challenge, and commercial production is unlikely before the end of the decade."
   }
 ]

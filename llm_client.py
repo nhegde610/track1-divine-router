@@ -84,7 +84,7 @@ def chat_external(model: str, messages: list, max_tokens: int = 150, temperature
     # Tolerate BASE_URL as the API base (.../v1) OR the full endpoint
     # (.../v1/chat/completions): only append the path if it isn't there.
     b = base_url.rstrip("/")
-    #url = b if b.endswith("/chat/completions") else b + "/chat/completions"
+    url = b if b.endswith("/chat/completions") else b + "/chat/completions"
     
     api_key = config.FIREWORKS_API_KEY
     if not api_key:
