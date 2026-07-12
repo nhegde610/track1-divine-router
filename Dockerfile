@@ -37,8 +37,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get purge -y --auto-remove build-essential git \
     && rm -rf /var/lib/apt/lists/*
 
+
 # Download local model weights from Hugging Face
-RUN huggingface-cli download niranjanh123/gemma4-e2b-track1-GGUF gemma-4-e2b-it.Q4_K_M.gguf --local-dir /app --local-dir-use-symlinks False
+RUN hf download niranjanh123/gemma4-e2b-track1-GGUF gemma-4-e2b-it.Q4_K_M.gguf --local-dir /app 
 
 # Copy only the relevant application modules
 COPY config.py prompts_config.py classifier.py vader_sentiment.py \
