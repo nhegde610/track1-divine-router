@@ -59,6 +59,21 @@ def test_evaluator_summarization():
     # 4. Test bullet point constraint (should ignore formatting/line checks and pass)
     assert evaluator.evaluate("text summarization", "summarise in three bullet points.", "Just a plain paragraph summary.") is True
 
+    # 5. Test sentence range constraint
+    assert evaluator.evaluate("text summarization", "summarise in 2-3 sentences.", "Sentence one.") is False
+    assert evaluator.evaluate("text summarization", "summarise in 2-3 sentences.", "Sentence one. Sentence two.") is True
+    assert evaluator.evaluate("text summarization", "summarise in 2-3 sentences.", "Sentence one. Sentence two. Sentence three.") is True
+    assert evaluator.evaluate("text summarization", "summarise in 2-3 sentences.", "Sentence one. Sentence two. Sentence three. Sentence four.") is False
+    assert evaluator.evaluate("text summarization", "summarise in two to four sentences.", "Sentence one. Sentence two. Sentence three.") is True
+    assert evaluator.evaluate("text summarization", "summarise in one or two sentences.", "Sentence one. Sentence two.") is True
+
+    # 6. Test word range constraint
+    assert evaluator.evaluate("text summarization", "summarise in 5-8 words.", "One two three.") is False
+    assert evaluator.evaluate("text summarization", "summarise in 5-8 words.", "One two three four five.") is True
+    assert evaluator.evaluate("text summarization", "summarise in 5-8 words.", "One two three four five six seven eight.") is True
+    assert evaluator.evaluate("text summarization", "summarise in 5-8 words.", "One two three four five six seven eight nine.") is False
+    assert evaluator.evaluate("text summarization", "between 10 and 15 words.", "One two three four five six seven eight nine ten eleven.") is True
+
 def test_perplexity():
     # Mock data for new format
     mock_new = {
