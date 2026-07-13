@@ -242,7 +242,7 @@ def test_chat_local_none_params(monkeypatch):
         # return a dict mapping OpenAI expected choices or compatible response
         return {"choices": [{"message": {"content": "dummy"}}]}
         
-    monkeypatch.setattr(llm_client, "_post_request", mock_post_request)
+    monkeypatch.setattr(llm_client, "_post_request_local", mock_post_request)
     
     # Call chat_local with None values
     llm_client.chat_local(model="test_model", messages=[], max_tokens=None, temperature=None)
@@ -403,22 +403,23 @@ def test_fallback_routing(monkeypatch):
     import main
     import llm_client
     import fallback
+    import config
     import time
     
     # Mock time.sleep to avoid waiting during tests
     monkeypatch.setattr(time, "sleep", lambda x: None)
     
     # 1. Test external model selection for all 8 categories
-    assert fallback.get_external_model("factual information") == "gemma-4-31b-it-nvfp4"
-    assert fallback.get_external_model("named entity recognition") == "gemma-4-31b-it-nvfp4"
-    assert fallback.get_external_model("text summarization") == "gemma-4-31b-it-nvfp4"
-    assert fallback.get_external_model("Sentiment Classification") == "gemma-4-31b-it-nvfp4"
+    assert fallback.get_external_model("factual information") == config.EXTERNAL_MODEL_DEFAULT
+    assert fallback.get_external_model("named entity recognition") == config.EXTERNAL_MODEL_DEFAULT
+    assert fallback.get_external_model("text summarization") == config.EXTERNAL_MODEL_DEFAULT
+    assert fallback.get_external_model("Sentiment Classification") == config.EXTERNAL_MODEL_DEFAULT
     
-    assert fallback.get_external_model("code generation") == "kimi-k2p7-code"
-    assert fallback.get_external_model("code debugging") == "kimi-k2p7-code"
+    assert fallback.get_external_model("code generation") == config.EXTERNAL_MODEL_CODE
+    assert fallback.get_external_model("code debugging") == config.EXTERNAL_MODEL_CODE
     
-    assert fallback.get_external_model("logical/deductive reasoning") == "gemma-4-31b-it"
-    assert fallback.get_external_model("mathematical reasoning") == "gemma-4-31b-it"
+    assert fallback.get_external_model("logical/deductive reasoning") == config.EXTERNAL_MODEL_REASONING
+    assert fallback.get_external_model("mathematical reasoning") == config.EXTERNAL_MODEL_REASONING
     
     # 2. Test Sentiment Classification uses TextBlob fallback first (no external LLM call)
     monkeypatch.setattr(main, "local_server_running", False)
@@ -437,9 +438,9 @@ def test_fallback_routing(monkeypatch):
     
     # 3. Test factual information has no fallback and routes directly to external
     ans_factual = main.solve("Explain math.", "factual information")
-    assert ans_factual == "external response for gemma-4-31b-it-nvfp4"
+    assert ans_factual == f"external response for {config.EXTERNAL_MODEL_DEFAULT}"
     assert len(external_calls) == 1
-    assert external_calls[-1] == "gemma-4-31b-it-nvfp4"
+    assert external_calls[-1] == config.EXTERNAL_MODEL_DEFAULT
     
     # 4. Test external retry logic on failure
     external_fail_attempts = 0
@@ -538,6 +539,455 @@ def test_gibberish_detector(monkeypatch):
     ans_fail = main.solve("Explain quantum theory.", "factual information")
     assert ans_fail == ""
     assert external_calls_count == 2
+
+
+def test_self_correctness_only(monkeypatch):
+    import main
+    import llm_client
+    import config
+    import fallback
+    import time
+
+    # Mock time.sleep to avoid delays
+    monkeypatch.setattr(time, "sleep", lambda x: None)
+
+    # Enable local server and correctness judge
+    monkeypatch.setattr(main, "local_server_running", True)
+    monkeypatch.setattr(config, "USE_CORRECTNESS_JUDGE", True)
+
+    # Track calls
+    local_calls = []
+    external_calls = []
+
+    def mock_chat_local(model, messages, max_tokens=150, temperature=0.0):
+        local_calls.append((model, messages))
+        sys_content = messages[0]["content"] if messages and messages[0]["role"] == "system" else ""
+        user_content = messages[1]["content"] if len(messages) > 1 else ""
+
+        # 1. Self-correctness query
+        if "correct" in sys_content and "incorrect" in sys_content:
+            if "fail_correction" in user_content:
+                return {"choices": [{"message": {"content": "incorrect"}}]}
+            else:
+                return {"choices": [{"message": {"content": "correct"}}]}
+
+        # 2. Standard task query
+        if "Solve briefly" in sys_content or "Answer:" in sys_content: # mathematical reasoning
+            return {"choices": [{"message": {"content": "Answer: 42"}}]}
+
+        return {"choices": [{"message": {"content": "default local response"}}]}
+
+    def mock_chat_external(model, messages, max_tokens=150, temperature=0.0, reasoning_effort=None):
+        external_calls.append((model, messages))
+        return {"choices": [{"message": {"content": "Answer: external response"}}]}
+
+    monkeypatch.setattr(llm_client, "chat_local", mock_chat_local)
+    monkeypatch.setattr(llm_client, "chat_external", mock_chat_external)
+
+    # --- Test 1: Successful self-correctness check ---
+    local_calls.clear()
+    external_calls.clear()
+    ans_simple = main.solve("standard prompt", "mathematical reasoning")
+    assert ans_simple == "Answer: 42"
+    # Expected local calls: 1 for solving, 1 for correctness judgment
+    assert len(local_calls) == 2
+    assert len(external_calls) == 0
+
+    # --- Test 2: Failed self-correctness check ---
+    local_calls.clear()
+    external_calls.clear()
+    ans_simple_fail = main.solve("fail_correction prompt", "mathematical reasoning")
+    assert ans_simple_fail == "Answer: external response"
+    # Expected local calls: 1 for solving, 1 for correctness judgment (which returns incorrect)
+    assert len(local_calls) == 2
+    # Routed to external reasoning model
+    assert len(external_calls) == 1
+    assert external_calls[0][0] == config.EXTERNAL_MODEL_REASONING
+
+
+def test_summarization_reclassifier(monkeypatch):
+    import main
+    import llm_client
+    import config
+    import time
+
+    monkeypatch.setattr(time, "sleep", lambda x: None)
+    monkeypatch.setattr(main, "local_server_running", True)
+    monkeypatch.setattr(config, "USE_CORRECTNESS_JUDGE", True)
+
+    local_calls = []
+
+    def mock_chat_local(model, messages, max_tokens=150, temperature=0.0):
+        local_calls.append(messages)
+        sys_content = messages[0]["content"] if messages and messages[0]["role"] == "system" else ""
+        user_content = messages[1]["content"] if len(messages) > 1 else ""
+
+        # 1. Reclassifier call
+        if "four categories" in sys_content:
+            if "force_logical" in user_content:
+                return {"choices": [{"message": {"content": "logical/deductive reasoning"}}]}
+            elif "force_math" in user_content:
+                return {"choices": [{"message": {"content": "mathematical reasoning"}}]}
+            elif "force_factual" in user_content:
+                return {"choices": [{"message": {"content": "factual information"}}]}
+            else:
+                return {"choices": [{"message": {"content": "text summarization"}}]}
+
+        # 2. Difficulty grading call
+        if "simple" in sys_content and "medium" in sys_content and "hard" in sys_content:
+            return {"choices": [{"message": {"content": "simple"}}]}
+
+        # 3. Correctness check call
+        if "correct" in sys_content and "incorrect" in sys_content:
+            return {"choices": [{"message": {"content": "correct"}}]}
+
+        # 4. Solve/task calls
+        # If logical/mathematical reasoning
+        if "Deduce briefly" in sys_content or "Solve briefly" in sys_content or "Answer:" in sys_content:
+            return {"choices": [{"message": {"content": "Answer: 42"}}]}
+        # If factual information
+        if "factual" in sys_content or "Answer accurately" in sys_content:
+            return {"choices": [{"message": {"content": "Factual response"}}]}
+        # If text summarization
+        if "summary only" in sys_content or "summarization" in sys_content:
+            return {"choices": [{"message": {"content": "Summarized text"}}]}
+
+        return {"choices": [{"message": {"content": "default local response"}}]}
+
+    monkeypatch.setattr(llm_client, "chat_local", mock_chat_local)
+
+    # --- Case 1: Reclassified to logical/deductive reasoning ---
+    local_calls.clear()
+    ans_logic = main.solve("force_logical prompt", "text summarization")
+    assert ans_logic == "Answer: 42"
+    # Local calls: 1 for reclassification, 1 for solving, 1 for correctness
+    assert len(local_calls) == 3
+
+    # --- Case 2: Reclassified to factual information ---
+    local_calls.clear()
+    ans_factual = main.solve("force_factual prompt", "text summarization")
+    assert ans_factual == "Answer: Factual response"
+    # Local calls: 1 for reclassification, 1 for solving (no difficulty or correctness check for factual)
+    assert len(local_calls) == 2
+
+    # --- Case 3: Reclassified as text summarization (remains unchanged) ---
+    local_calls.clear()
+    ans_sum = main.solve("normal prompt", "text summarization")
+    assert ans_sum == "Summarized text"
+    # Local calls: 1 for reclassification, 1 for solving (no difficulty or correctness check for summarization)
+    assert len(local_calls) == 2
+
+    # --- Case 4: Reclassified to mathematical reasoning ---
+    local_calls.clear()
+    ans_math = main.solve("force_math prompt", "text summarization")
+    assert ans_math == "Answer: 42"
+    # Local calls: 1 for reclassification, 1 for solving, 1 for correctness
+    assert len(local_calls) == 3
+
+
+def test_factual_reclassifier(monkeypatch):
+    import main
+    import llm_client
+    import config
+    import time
+
+    monkeypatch.setattr(time, "sleep", lambda x: None)
+    monkeypatch.setattr(main, "local_server_running", True)
+    monkeypatch.setattr(config, "USE_CORRECTNESS_JUDGE", True)
+
+    local_calls = []
+
+    def mock_chat_local(model, messages, max_tokens=150, temperature=0.0):
+        local_calls.append(messages)
+        sys_content = messages[0]["content"] if messages and messages[0]["role"] == "system" else ""
+        user_content = messages[1]["content"] if len(messages) > 1 else ""
+
+        # 1. Reclassifier call
+        if "four categories" in sys_content:
+            if "force_logical" in user_content:
+                return {"choices": [{"message": {"content": "logical/deductive reasoning"}}]}
+            elif "force_math" in user_content:
+                return {"choices": [{"message": {"content": "mathematical reasoning"}}]}
+            elif "force_summarization" in user_content:
+                return {"choices": [{"message": {"content": "text summarization"}}]}
+            else:
+                return {"choices": [{"message": {"content": "factual information"}}]}
+
+        # 2. Difficulty grading call
+        if "simple" in sys_content and "medium" in sys_content and "hard" in sys_content:
+            return {"choices": [{"message": {"content": "simple"}}]}
+
+        # 3. Correctness check call
+        if "correct" in sys_content and "incorrect" in sys_content:
+            return {"choices": [{"message": {"content": "correct"}}]}
+
+        # 4. Solve/task calls
+        # If logical/mathematical reasoning
+        if "Deduce briefly" in sys_content or "Solve briefly" in sys_content or "Answer:" in sys_content:
+            return {"choices": [{"message": {"content": "Answer: 42"}}]}
+        # If factual information
+        if "factual" in sys_content or "Answer accurately" in sys_content:
+            return {"choices": [{"message": {"content": "Factual response"}}]}
+        # If text summarization
+        if "summary only" in sys_content or "summarization" in sys_content:
+            return {"choices": [{"message": {"content": "Summarized text"}}]}
+
+        return {"choices": [{"message": {"content": "default local response"}}]}
+
+    monkeypatch.setattr(llm_client, "chat_local", mock_chat_local)
+
+    # --- Case 1: Reclassified to logical/deductive reasoning ---
+    local_calls.clear()
+    ans_logic = main.solve("force_logical prompt", "factual information")
+    assert ans_logic == "Answer: 42"
+    # Local calls: 1 for reclassification, 1 for solving, 1 for correctness
+    assert len(local_calls) == 3
+
+    # --- Case 2: Reclassified to text summarization ---
+    local_calls.clear()
+    ans_sum = main.solve("force_summarization prompt", "factual information")
+    assert ans_sum == "Summarized text"
+    # Local calls: 1 for reclassification, 1 for solving (no difficulty or correctness check for summarization)
+    assert len(local_calls) == 2
+
+    # --- Case 3: Reclassified as factual information (remains unchanged) ---
+    local_calls.clear()
+    ans_factual = main.solve("normal prompt", "factual information")
+    assert ans_factual == "Answer: Factual response"
+    # Local calls: 1 for reclassification, 1 for solving
+    assert len(local_calls) == 2
+
+    # --- Case 4: Reclassified to mathematical reasoning ---
+    local_calls.clear()
+    ans_math = main.solve("force_math prompt", "factual information")
+    assert ans_math == "Answer: 42"
+    # Local calls: 1 for reclassification, 1 for solving, 1 for correctness
+    assert len(local_calls) == 3
+
+
+def test_background_restart(monkeypatch):
+    import main
+    import llm_client
+    import local_llm_server
+    import time
+    import config
+
+    original_sleep = time.sleep
+    monkeypatch.setattr(time, "sleep", lambda x: None)
+
+    start_calls = []
+
+    def mock_start_server(timeout=90):
+        start_calls.append(timeout)
+        original_sleep(0.2)
+        return True
+
+    monkeypatch.setattr(local_llm_server, "start_server", mock_start_server)
+    monkeypatch.setattr(local_llm_server, "_cleanup", lambda: None)
+
+    class DummyProcess:
+        def poll(self):
+            return 1
+        @property
+        def pid(self):
+            return 12345
+        def terminate(self):
+            pass
+        def wait(self, timeout=None):
+            pass
+
+    monkeypatch.setattr(local_llm_server, "_process", DummyProcess())
+    monkeypatch.setattr(main, "local_server_running", True)
+
+    external_calls = []
+
+    def mock_chat_external(model, messages, max_tokens=150, temperature=0.0, reasoning_effort=None):
+        external_calls.append((model, messages))
+        return {"choices": [{"message": {"content": "Answer: external response"}}]}
+
+    monkeypatch.setattr(llm_client, "chat_external", mock_chat_external)
+
+    ans = main.solve("some prompt", "factual information")
+
+    assert ans == "Answer: external response"
+    assert len(external_calls) == 1
+    assert main.local_server_running is False
+
+    # Wait for the background thread to execute
+    start_time = time.monotonic()
+    while len(start_calls) == 0 and time.monotonic() - start_time < 5:
+        original_sleep(0.01)
+
+    assert len(start_calls) == 1
+    # Give the thread a little more time to write the local_server_running variable
+    original_sleep(0.3)
+    assert local_llm_server._restart_errors == []
+    assert main.local_server_running is True
+
+
+def test_health_recovery(monkeypatch):
+    import main
+    import llm_client
+    import local_llm_server
+
+    monkeypatch.setattr(main, "local_server_running", False)
+
+    monkeypatch.setattr(local_llm_server, "is_server_healthy", lambda: True)
+
+    local_calls = []
+    def mock_chat_local(model, messages, max_tokens=150, temperature=0.0):
+        local_calls.append(messages)
+        return {"choices": [{"message": {"content": "Factual response from recovered local LLM"}}]}
+
+    monkeypatch.setattr(llm_client, "chat_local", mock_chat_local)
+
+    ans = main.solve("some prompt", "factual information")
+
+    assert ans == "Answer: Factual response from recovered local LLM"
+    assert main.local_server_running is True
+    assert len(local_calls) == 2
+
+
+def test_configurable_timeout(monkeypatch):
+    import main
+    import config
+    import time
+
+    # Case 1: Configured to 0 (disabled)
+    monkeypatch.setattr(config, "RUNTIME_BUDGET_S", 0)
+    assert main.deadline_reached() is False
+
+    # Case 2: Configured to positive value, deadline reached
+    monkeypatch.setattr(config, "RUNTIME_BUDGET_S", 40)
+    monkeypatch.setattr(main, "START_TIME", time.monotonic() - 20)
+    assert main.deadline_reached() is True
+
+    # Case 3: Configured to positive value, deadline NOT reached
+    monkeypatch.setattr(config, "RUNTIME_BUDGET_S", 60)
+    monkeypatch.setattr(main, "START_TIME", time.monotonic())
+    assert main.deadline_reached() is False
+
+
+def test_local_streaming(monkeypatch):
+    import llm_client
+    import urllib.request
+
+    sse_data = [
+        b'data: {"content": "Hello", "completion_probabilities": [{"content": "Hello", "probs": [{"tok_str": "Hello", "prob": 0.9}]}]}\n',
+        b'data: {"content": " World", "completion_probabilities": [{"content": " World", "probs": [{"tok_str": " World", "prob": 0.95}]}]}\n',
+        b'data: [DONE]\n'
+    ]
+
+    class MockResponse:
+        def __init__(self, data_list):
+            self.data_iter = iter(data_list)
+        def __enter__(self):
+            return self
+        def __exit__(self, exc_type, exc_val, exc_tb):
+            pass
+        def __iter__(self):
+            return self
+        def __next__(self):
+            return next(self.data_iter)
+
+    def mock_urlopen(req, timeout=None):
+        return MockResponse(sse_data)
+
+    monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+
+    payload = {"stream": True}
+    res = llm_client._post_request_local("http://dummy/completion", {}, payload)
+
+    assert res["content"] == "Hello World"
+    assert "completion_probabilities" in res
+    assert len(res["completion_probabilities"]) == 2
+
+
+def test_streaming_timeout(monkeypatch):
+    import llm_client
+    import config
+    import urllib.request
+    import pytest
+    import time
+
+    sse_data = [
+        b'data: {"content": "Hello"}\n',
+        b'data: [DONE]\n'
+    ]
+
+    class MockResponse:
+        def __init__(self, data_list):
+            self.data_iter = iter(data_list)
+        def __enter__(self):
+            return self
+        def __exit__(self, exc_type, exc_val, exc_tb):
+            pass
+        def __iter__(self):
+            return self
+        def __next__(self):
+            return next(self.data_iter)
+
+    def mock_urlopen(req, timeout=None):
+        return MockResponse(sse_data)
+
+    monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+
+    monotonic_calls = []
+    real_mono = time.monotonic
+    def mock_monotonic():
+        if not monotonic_calls:
+            monotonic_calls.append(True)
+            return 100.0
+        else:
+            return 125.0
+
+    monkeypatch.setattr(time, "monotonic", mock_monotonic)
+
+    # Case 1: config.STREAMING_TIMEOUT_S = 20.0 (exceeded)
+    monkeypatch.setattr(config, "STREAMING_TIMEOUT_S", 20.0)
+    
+    with pytest.raises(Exception) as excinfo:
+        llm_client._post_request_local("http://dummy/completion", {}, {"stream": True}, max_retries=1)
+    
+    assert "exceeded threshold" in str(excinfo.value)
+
+    # Case 2: config.STREAMING_TIMEOUT_S = 0.0 (disabled)
+    monotonic_calls.clear()
+    monkeypatch.setattr(config, "STREAMING_TIMEOUT_S", 0.0)
+    monkeypatch.setattr(time, "monotonic", real_mono)
+    res = llm_client._post_request_local("http://dummy/completion", {}, {"stream": True}, max_retries=1)
+    assert res["content"] == "Hello"
+
+
+def test_streaming_timeout_escalation_behavior(monkeypatch):
+    import llm_client
+    import config
+    import main
+    import fallback
+
+    main.local_server_running = True
+
+    def mock_chat_local(*args, **kwargs):
+        raise llm_client.StreamingTimeoutError("Streaming timed out!")
+
+    monkeypatch.setattr(llm_client, "chat_local", mock_chat_local)
+
+    fallback_called = []
+    def mock_handle_fallback(*args, **kwargs):
+        fallback_called.append(True)
+        return "Fallback response"
+
+    monkeypatch.setattr(fallback, "handle_fallback", mock_handle_fallback)
+
+    res = main.solve("test prompt", "factual information")
+
+    assert res == "Fallback response"
+    assert len(fallback_called) == 1
+    assert main.local_server_running is True
+
+
+
+
 
 
 

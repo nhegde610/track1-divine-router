@@ -15,6 +15,9 @@ import perplexity
 import local_llm_server
 import llm_client
 import evaluator
+from evaluator_helpers.correctness_evaluator import check_self_correctness
+from evaluator_helpers.summarization_reclassifier import reclassify_summarization
+from evaluator_helpers.factual_reclassifier import reclassify_factual
 
 import argparse
 
@@ -39,12 +42,13 @@ logging.basicConfig(
 log = logging.getLogger("router.main")
 
 # Setup runtime constraints
-RUNTIME_BUDGET_S = 9 * 60   # 9 minutes
 FLUSH_MARGIN_S = 30         # 30 seconds before budget ends
 START_TIME = time.monotonic()
 
 def deadline_reached() -> bool:
-    return time.monotonic() - START_TIME > RUNTIME_BUDGET_S - FLUSH_MARGIN_S
+    if config.RUNTIME_BUDGET_S <= 0:
+        return False
+    return time.monotonic() - START_TIME > config.RUNTIME_BUDGET_S - FLUSH_MARGIN_S
 
 def get_input_output_paths():
     """Resolve input/output paths with backups in case of mount missing."""
@@ -85,15 +89,47 @@ def write_results(results: dict, output_path: str):
 # Track local server status
 local_server_running = False
 
-def solve(prompt: str, category: str) -> str:
+def solve(prompt: str, category: str, task_id: str = None) -> str:
+    t_start = time.monotonic()
+    try:
+        return _solve_internal(prompt, category, task_id)
+    finally:
+        t_duration = time.monotonic() - t_start
+        log.info("Total processing time for task_id='%s' from start to finish: %.3f seconds.", task_id or "unknown", t_duration)
+
+def _solve_internal(prompt: str, category: str, task_id: str = None) -> str:
     """
     Route task through the appropriate pipeline:
     1. Try local LLM (if local_server_running is True and server process is alive).
     2. If local LLM fails/crashes, or is offline:
        - Use the modular fallback mechanism defined in the fallback package.
     """
-    log.info("Processing task: category='%s'", category)
     global local_server_running
+    
+    if not local_server_running:
+        if local_llm_server.is_server_healthy():
+            log.info("Local llama-server detected as healthy/online. Setting local_server_running = True.")
+            local_server_running = True
+
+    # Re-evaluate text summarization if local server is running
+    if category == "text summarization" and local_server_running:
+        if local_llm_server._process is not None and local_llm_server._process.poll() is not None:
+            log.error("Detected local llama-server has exited mid-way. Marking local server as offline.")
+            local_server_running = False
+            local_llm_server.trigger_background_restart()
+        else:
+            category = reclassify_summarization(prompt)
+            
+    # Re-evaluate factual information if local server is running
+    elif category == "factual information" and local_server_running:
+        if local_llm_server._process is not None and local_llm_server._process.poll() is not None:
+            log.error("Detected local llama-server has exited mid-way. Marking local server as offline.")
+            local_server_running = False
+            local_llm_server.trigger_background_restart()
+        else:
+            category = reclassify_factual(prompt)
+
+    log.info("Processing task: category='%s'", category)
     
     sys_prompt = prompts_config.SYSTEM_PROMPTS.get(category, "")
     params = prompts_config.PARAMETERS.get(category, {})
@@ -109,13 +145,14 @@ def solve(prompt: str, category: str) -> str:
     local_failed = False
     local_answer = ""
     
-    # 1. Local LLM Attempt (gemma-4-e2b)
+    # 2. Local LLM Attempt (gemma-4-e2b)
     if local_server_running:
         # Check if the process exited prematurely
         if local_llm_server._process is not None and local_llm_server._process.poll() is not None:
             log.error("Detected local llama-server has exited mid-way. Marking local server as offline.")
             local_server_running = False
             local_failed = True
+            local_llm_server.trigger_background_restart()
         else:
             try:
                 log.info("Calling local LLM...")
@@ -124,12 +161,15 @@ def solve(prompt: str, category: str) -> str:
                 else:
                     log.info("Local LLM Input - User Prompt: '%s'", prompt)
                     
+                t_start = time.monotonic()
                 local_resp = llm_client.chat_local(
                     model=config.LOCAL_MODEL_PATH,
                     messages=messages,
                     max_tokens=None,
                     temperature=None
                 )
+                t_duration = time.monotonic() - t_start
+                log.info("Received response from local LLM server for task_id='%s' in %.3f seconds.", task_id or "unknown", t_duration)
                 
                 choices = local_resp.get("choices", [])
                 if choices:
@@ -145,14 +185,50 @@ def solve(prompt: str, category: str) -> str:
                         passed, corrected_ans = evaluator.evaluate_and_correct(category, prompt, local_answer)
                         if passed:
                             log.info("Local LLM answer successfully passed evaluator gate.")
-                            return corrected_ans
+                            if config.USE_CORRECTNESS_JUDGE and category in ("logical/deductive reasoning", "mathematical reasoning"):
+                                log.info("Performing self-correctness check for logical/mathematical task...")
+                                is_correct = check_self_correctness(prompt, corrected_ans)
+                                if is_correct:
+                                    log.info("Local LLM judged its own response as correct. Returning.")
+                                    return corrected_ans
+                                else:
+                                    log.warning("Local LLM judged its own response as incorrect. Routing to external model %s", config.EXTERNAL_MODEL_REASONING)
+                                    return fallback.call_external_with_retry(
+                                        category=category,
+                                        prompt=prompt,
+                                        messages=messages,
+                                        max_tokens=max_tokens,
+                                        temperature=temperature,
+                                        reasoning_effort=reasoning_effort,
+                                        model_override=config.EXTERNAL_MODEL_REASONING
+                                    )
+                            else:
+                                return corrected_ans
                         elif evaluator.needs_answer_prefix(category, local_answer):
                             modified_answer = "Answer: " + local_answer
                             log.info("Local LLM evaluator failed due to missing 'Answer:'. Prepending 'Answer: ' and checking again.")
                             passed, corrected_mod_ans = evaluator.evaluate_and_correct(category, prompt, modified_answer)
                             if passed:
                                 log.info("Modified local LLM answer successfully passed evaluator gate.")
-                                return corrected_mod_ans
+                                if config.USE_CORRECTNESS_JUDGE and category in ("logical/deductive reasoning", "mathematical reasoning"):
+                                    log.info("Performing self-correctness check for logical/mathematical task (modified answer)...")
+                                    is_correct = check_self_correctness(prompt, corrected_mod_ans)
+                                    if is_correct:
+                                        log.info("Local LLM judged its modified response as correct. Returning.")
+                                        return corrected_mod_ans
+                                    else:
+                                        log.warning("Local LLM judged its modified response as incorrect. Routing to external model %s", config.EXTERNAL_MODEL_REASONING)
+                                        return fallback.call_external_with_retry(
+                                            category=category,
+                                            prompt=prompt,
+                                            messages=messages,
+                                            max_tokens=max_tokens,
+                                            temperature=temperature,
+                                            reasoning_effort=reasoning_effort,
+                                            model_override=config.EXTERNAL_MODEL_REASONING
+                                        )
+                                else:
+                                    return corrected_mod_ans
                             else:
                                 log.warning("Modified local LLM answer failed evaluator gate.")
                                 local_failed = True
@@ -162,6 +238,9 @@ def solve(prompt: str, category: str) -> str:
                 else:
                     log.warning("Local LLM returned empty choices list.")
                     local_failed = True
+            except llm_client.StreamingTimeoutError as e:
+                log.warning("Local LLM call timed out during streaming: %s. Escalating directly to external API without marking server offline.", e)
+                local_failed = True
             except Exception as e:
                 log.error("Local LLM call failed with error: %s", e)
                 # Check if this was a connection error or if the process crashed
@@ -171,12 +250,13 @@ def solve(prompt: str, category: str) -> str:
                 if process_exited or (not is_http_error):
                     log.error("Local llama-server process is dead or connection was refused/timed out. Marking local server as offline.")
                     local_server_running = False
+                    local_llm_server.trigger_background_restart()
                 local_failed = True
     else:
         log.info("Local LLM is offline. Bypassing local attempt.")
         local_failed = True
         
-    # 2. Fallback / Escalation path
+    # 3. Fallback / Escalation path
     if local_failed:
         return fallback.handle_fallback(
             category=category,
@@ -243,7 +323,7 @@ def main():
             category = classifier.classify(prompt)
             
             # Solve
-            answer = solve(prompt, category)
+            answer = solve(prompt, category, task_id=task_id)
             
             # Populate results for all matching tasks
             for t in group:

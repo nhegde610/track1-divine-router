@@ -10,22 +10,22 @@ log = logging.getLogger("router.fallback.local_llm_fallback")
 
 def get_external_model(category: str) -> str:
     """
-    Resolve the category to its specific Fireworks model name without any prefix.
+    Resolve the category to its specific Fireworks model name.
     """
     if category in ("factual information", "named entity recognition", "text summarization", "Sentiment Classification"):
-        return "gemma-4-31b-it-nvfp4"
+        return config.EXTERNAL_MODEL_DEFAULT
     elif category in ("code generation", "code debugging"):
-        return "kimi-k2p7-code"
+        return config.EXTERNAL_MODEL_CODE
     elif category in ("logical/deductive reasoning", "mathematical reasoning"):
-        return "gemma-4-31b-it"
-    return "gemma-4-31b-it"
+        return config.EXTERNAL_MODEL_REASONING
+    return config.EXTERNAL_MODEL_REASONING
 
-def call_external_with_retry(category: str, prompt: str, messages: list, max_tokens: int, temperature: float, reasoning_effort: str) -> str:
+def call_external_with_retry(category: str, prompt: str, messages: list, max_tokens: int, temperature: float, reasoning_effort: str, model_override: str = None) -> str:
     """
     Call the external model, retrying after 5 seconds if the first attempt fails.
     If both attempts fail, return "" (empty string) as a final resort.
     """
-    ext_model = get_external_model(category)
+    ext_model = model_override if model_override is not None else get_external_model(category)
     
     for attempt in (1, 2):
         try:

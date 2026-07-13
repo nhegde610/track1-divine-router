@@ -6,12 +6,15 @@ import atexit
 import sys
 import os
 import logging
+import threading
 import config
 import prompts_config
 
 log = logging.getLogger("router.local_llm_server")
 
 _process = None
+_restart_thread = None
+_restart_errors = []
 
 def _cleanup():
     global _process
@@ -89,3 +92,41 @@ def start_server(timeout=90):
             raise TimeoutError(msg)
             
         time.sleep(2)
+
+
+def _restart_server_thread():
+    try:
+        log.info("Background thread: Cleaning up dead server...")
+        _cleanup()
+        log.info("Background thread: Attempting to start llama-server...")
+        start_server(timeout=90)
+        import main
+        main.local_server_running = True
+        log.info("Background thread: llama-server successfully restarted and online.")
+    except Exception as e:
+        log.error("Background thread: Failed to restart llama-server: %s", e)
+        _restart_errors.append(e)
+
+
+def trigger_background_restart():
+    global _restart_thread
+    if _restart_thread is not None and _restart_thread.is_alive():
+        log.info("Background restart is already in progress.")
+        return
+    _restart_thread = threading.Thread(target=_restart_server_thread, daemon=True)
+    _restart_thread.start()
+    log.info("Triggered background restart thread.")
+
+
+def is_server_healthy() -> bool:
+    """
+    Checks if the local llama-server health endpoint returns 200.
+    """
+    health_url = "http://127.0.0.1:8080/health"
+    try:
+        with urllib.request.urlopen(health_url, timeout=2) as resp:
+            if resp.status == 200:
+                return True
+    except Exception:
+        pass
+    return False

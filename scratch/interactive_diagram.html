@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Agent Router Simulator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --bg-panel: rgba(15, 23, 42, 0.65);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary: #3b82f6;
+            --primary-glow: rgba(59, 130, 246, 0.4);
+            --teal: #14b8a6;
+            --teal-glow: rgba(20, 184, 166, 0.4);
+            --accent-red: #ef4444;
+            --accent-red-glow: rgba(239, 68, 68, 0.4);
+            --accent-amber: #f59e0b;
+            --accent-amber-glow: rgba(245, 158, 11, 0.4);
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(20, 184, 166, 0.08) 0%, transparent 40%);
+        }
+
+        header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(9, 13, 22, 0.8);
+            backdrop-filter: blur(12px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-section h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #3b82f6, #14b8a6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-section p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid transparent;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #14b8a6, #0f766e);
+            color: white;
+            box-shadow: 0 4px 12px var(--teal-glow);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(20, 184, 166, 0.6);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            flex-grow: 1;
+            padding: 2rem;
+            gap: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* --- DIAGRAM PANEL --- */
+        .diagram-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            position: relative;
+            backdrop-filter: blur(16px);
+            min-height: 520px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .diagram-container {
+            position: relative;
+            width: 720px;
+            height: 400px;
+        }
+
+        .svg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .flow-line {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.08);
+            stroke-width: 3;
+            transition: stroke 0.5s ease;
+        }
+
+        .flow-line.active-happy {
+            stroke: var(--teal);
+            filter: drop-shadow(0 0 4px var(--teal));
+        }
+
+        .flow-line.active-escalation {
+            stroke: var(--accent-red);
+            filter: drop-shadow(0 0 4px var(--accent-red));
+        }
+
+        /* Packet Animation */
+        .packet {
+            fill: none;
+            stroke-width: 5;
+            stroke-linecap: round;
+            stroke-dasharray: 10, 150;
+            display: none;
+        }
+
+        .packet.happy {
+            stroke: var(--teal);
+            filter: drop-shadow(0 0 6px var(--teal));
+        }
+
+        .packet.escalation {
+            stroke: var(--accent-amber);
+            filter: drop-shadow(0 0 6px var(--accent-amber));
+        }
+
+        @keyframes march {
+            to {
+                stroke-dashoffset: -160;
+            }
+        }
+
+        .node {
+            position: absolute;
+            width: 110px;
+            height: 70px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0.5rem;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .node:hover {
+            transform: scale(1.08) translateY(-4px);
+            border-color: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .node.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px var(--primary-glow);
+            background: rgba(30, 41, 59, 0.9);
+        }
+
+        .node.completed {
+            border-color: var(--teal);
+            box-shadow: 0 0 15px var(--teal-glow);
+        }
+
+        .node.failed {
+            border-color: var(--accent-red);
+            box-shadow: 0 0 15px var(--accent-red-glow);
+        }
+
+        .node-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .node-subtitle {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Node absolute positions */
+        #node-input { top: 165px; left: 10px; }
+        #node-classifier { top: 165px; left: 155px; }
+        #node-local-llm { top: 165px; left: 300px; }
+        #node-evaluator { top: 165px; left: 445px; }
+        #node-output { top: 165px; left: 590px; }
+        #node-fallback { top: 290px; left: 372px; width: 130px; }
+
+        /* --- DETAILS PANEL --- */
+        .details-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            height: fit-content;
+        }
+
+        .details-header {
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        .details-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .details-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.25rem 0.6rem;
+            border-radius: 20px;
+            text-transform: uppercase;
+        }
+
+        .badge-core { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .badge-validation { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+        .badge-fallback { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        .details-body {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-muted);
+        }
+
+        .details-section {
+            margin-bottom: 1.2rem;
+        }
+
+        .details-section h4 {
+            color: var(--text-main);
+            font-size: 0.95rem;
+            margin-bottom: 0.4rem;
+            font-weight: 600;
+        }
+
+        .file-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.4rem;
+        }
+
+        .file-tag {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.75rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            color: #60a5fa;
+        }
+
+        .code-container {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.75rem;
+            background: #04060b;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 0.8rem;
+            overflow-x: auto;
+            color: #a7f3d0;
+            line-height: 1.4;
+        }
+
+        .simulation-status {
+            margin-top: auto;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+            border: 1px dashed var(--border-color);
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .status-pulse {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #64748b;
+        }
+
+        .status-pulse.pulse-happy {
+            background: var(--teal);
+            box-shadow: 0 0 8px var(--teal);
+            animation: pulse-glow 1.5s infinite;
+        }
+
+        .status-pulse.pulse-escalation {
+            background: var(--accent-amber);
+            box-shadow: 0 0 8px var(--accent-amber);
+            animation: pulse-glow 1.5s infinite;
+        }
+
+        @keyframes pulse-glow {
+            0% { transform: scale(0.9); opacity: 0.5; }
+            50% { transform: scale(1.15); opacity: 1; }
+            100% { transform: scale(0.9); opacity: 0.5; }
+        }
+
+        .diagram-legend {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-section">
+            <h1>AI AGENT ROUTER</h1>
+            <p>Interactive Pipeline Simulator & Architecture Diagram</p>
+        </div>
+        <div class="controls">
+            <button class="btn btn-primary" id="btn-happy">Simulate Happy Path</button>
+            <button class="btn btn-secondary" id="btn-escalate">Simulate Escalation</button>
+            <button class="btn btn-outline" id="btn-reset">Reset</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        
+        <!-- Left: Diagram Canvas -->
+        <div class="diagram-panel">
+            <div class="diagram-container">
+                <svg class="svg-overlay">
+                    <!-- Path Definitions -->
+                    <!-- Input -> Classifier -->
+                    <path id="path-1" class="flow-line" d="M 120 200 L 155 200" />
+                    <!-- Classifier -> Local LLM -->
+                    <path id="path-2" class="flow-line" d="M 265 200 L 300 200" />
+                    <!-- Local LLM -> Evaluator -->
+                    <path id="path-3" class="flow-line" d="M 410 200 L 445 200" />
+                    <!-- Evaluator -> Output (Happy Path) -->
+                    <path id="path-4-happy" class="flow-line" d="M 555 200 L 590 200" />
+                    
+                    <!-- Evaluator -> Fallback -->
+                    <path id="path-4-fail" class="flow-line" d="M 500 235 L 500 325 L 482 325" />
+                    <!-- Fallback -> Output -->
+                    <path id="path-5-fallback" class="flow-line" d="M 372 325 L 340 325 L 340 375 L 645 375 L 645 235" />
+
+                    <!-- Animated Packet Circles running on paths -->
+                    <circle id="pkt-happy" class="packet happy" r="4">
+                        <animateMotion id="anim-happy-1" dur="0.8s" begin="indefinite" fill="freeze" path="M 120 200 L 155 200" />
+                        <animateMotion id="anim-happy-2" dur="0.8s" begin="indefinite" fill="freeze" path="M 265 200 L 300 200" />
+                        <animateMotion id="anim-happy-3" dur="0.8s" begin="indefinite" fill="freeze" path="M 410 200 L 445 200" />
+                        <animateMotion id="anim-happy-4" dur="0.8s" begin="indefinite" fill="freeze" path="M 555 200 L 590 200" />
+                    </circle>
+
+                    <circle id="pkt-escalate" class="packet escalation" r="4">
+                        <animateMotion id="anim-esc-1" dur="0.8s" begin="indefinite" fill="freeze" path="M 120 200 L 155 200" />
+                        <animateMotion id="anim-esc-2" dur="0.8s" begin="indefinite" fill="freeze" path="M 265 200 L 300 200" />
+                        <animateMotion id="anim-esc-3" dur="0.8s" begin="indefinite" fill="freeze" path="M 410 200 L 445 200" />
+                        <animateMotion id="anim-esc-4" dur="0.8s" begin="indefinite" fill="freeze" path="M 500 235 L 500 325 L 482 325" />
+                        <animateMotion id="anim-esc-5" dur="1.2s" begin="indefinite" fill="freeze" path="M 372 325 L 340 325 L 340 375 L 645 375 L 645 235" />
+                    </circle>
+                </svg>
+
+                <!-- Interactive Node Blocks -->
+                <div id="node-input" class="node" onclick="showNodeDetails('input')">
+                    <div class="node-title">Input Load</div>
+                    <div class="node-subtitle">tasks.json</div>
+                </div>
+
+                <div id="node-classifier" class="node" onclick="showNodeDetails('classifier')">
+                    <div class="node-title">Classifier</div>
+                    <div class="node-subtitle">Regex Matcher</div>
+                </div>
+
+                <div id="node-local-llm" class="node" onclick="showNodeDetails('localllm')">
+                    <div class="node-title">Local LLM</div>
+                    <div class="node-subtitle">Gemma-4-e2b</div>
+                </div>
+
+                <div id="node-evaluator" class="node" onclick="showNodeDetails('evaluator')">
+                    <div class="node-title">Evaluator Gate</div>
+                    <div class="node-subtitle">Double-Gate</div>
+                </div>
+
+                <div id="node-fallback" class="node" onclick="showNodeDetails('fallback')">
+                    <div class="node-title">Fallback & Esc</div>
+                    <div class="node-subtitle">TextRank / Fireworks</div>
+                </div>
+
+                <div id="node-output" class="node" onclick="showNodeDetails('output')">
+                    <div class="node-title">Output Flush</div>
+                    <div class="node-subtitle">results.json</div>
+                </div>
+            </div>
+
+            <div class="diagram-legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--primary);"></div>
+                    <span>Selected Step</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--teal);"></div>
+                    <span>Happy Path</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--accent-red);"></div>
+                    <span>Escalation Path</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Description Details Panel -->
+        <div class="details-panel">
+            <div class="details-header">
+                <div class="details-title-row">
+                    <h2 class="details-title" id="details-title">System Overview</h2>
+                    <span class="badge badge-core" id="details-badge">Core Engine</span>
+                </div>
+                <div class="file-list" id="details-files">
+                    <span class="file-tag">main.py</span>
+                </div>
+            </div>
+            
+            <div class="details-body" id="details-body">
+                <div class="details-section">
+                    <h4>Description</h4>
+                    <p id="details-text">The AI Agent Router coordinates local GGUF models and external high-performance APIs. Click any node in the diagram to inspect its role, files, and rules, or trigger the top simulation pathways to view packet execution live.</p>
+                </div>
+                
+                <div class="details-section">
+                    <h4>Operational Detail</h4>
+                    <p id="details-operational">Features time-budget checks (9-minute limit), task deduplication, and atomic file flushes to ensure optimal resource usage and prevent execution crashes.</p>
+                </div>
+
+                <div class="details-section">
+                    <h4>Code Snippet</h4>
+                    <pre class="code-container" id="details-code">// Select a step to view mock implementation code</pre>
+                </div>
+            </div>
+
+            <div class="simulation-status">
+                <div class="status-pulse" id="status-pulse"></div>
+                <span id="status-text">Simulator Status: Idle (Ready for action)</span>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        const nodes = {
+            input: {
+                title: "Input Load & Setup",
+                badge: "Core Engine",
+                badgeClass: "badge-core",
+                files: ["main.py", "config.py"],
+                text: "The pipeline boots by parsing command arguments and checking default docker mount directories (/input/tasks.json). If directories are missing, it falls back gracefully to local workspace paths.",
+                operational: "It seeds the output results file with empty strings for all task IDs immediately. This ensures that even in case of early system termination, a valid results structure is generated.",
+                code: "def get_input_output_paths():\n    if os.path.exists('/input/tasks.json'):\n        return '/input/tasks.json', '/output/results.json'\n    return './input/tasks.json', './output/results.json'"
+            },
+            classifier: {
+                title: "Regex-Based Classifier",
+                badge: "Core Engine",
+                badgeClass: "badge-core",
+                files: ["classifier.py"],
+                text: "Prompts are analyzed using an ordered list of regex heuristics to classify the request into one of 8 distinct domains (e.g., Code Gen, Math, NER, Logic, Sentiment).",
+                operational: "Task prompts are grouped and deduplicated before this step. Identical user prompts are classified once and processed once to avoid redundant LLM requests.",
+                code: "def classify(prompt):\n    if re.search(r'code|program|compile', prompt):\n        return 'code generation'\n    if len(re.findall(r'\\w+', prompt)) > 100:\n        return 'text summarization'\n    return 'factual information'"
+            },
+            localllm: {
+                title: "Local GGUF LLM Server",
+                badge: "Core Engine",
+                badgeClass: "badge-core",
+                files: ["local_llm_server.py", "llm_client.py", "gemma_parser.py"],
+                text: "Starts llama-server in the background with Gemma-4-e2b weights. Chat completions format queries using Gemma templates and queries the local HTTP endpoint.",
+                operational: "Runs the model with reasoning active (budget=2048). Bypasses logprob perplexity checks and extracts reasoning tags (<thought>) for partial response parsing.",
+                code: "def chat_local(model, messages):\n    payload = format_gemma_4_prompt(messages)\n    resp = requests.post('http://127.0.0.1:8080/completion', json=payload)\n    return parse_gemma_4_output(resp.text)"
+            },
+            evaluator: {
+                title: "Double-Gate Evaluator",
+                badge: "Validation Gate",
+                badgeClass: "badge-validation",
+                files: ["evaluator.py", "evaluator_helpers/*"],
+                text: "Ensures completions are not empty, filters out unprintable control characters, and runs a comprehensive gibberish and word-repetition loop detector.",
+                operational: "Delegates format validation to category-specific helper files (e.g. compiling Python syntax, fuzzy NER prompt substring alignments, prefix check corrections).",
+                code: "def evaluate_and_correct(category, prompt, answer):\n    answer = sanitize_unprintable(answer)\n    if is_gibberish(answer): return False, answer\n    return run_sub_evaluators(category, prompt, answer)"
+            },
+            fallback: {
+                title: "Fallback & Escalation",
+                badge: "Fallback Gate",
+                badgeClass: "badge-fallback",
+                files: ["fallback/*", "llm_client.py"],
+                text: "If the local LLM fails formatting checks, the fallback orchestrator runs Tier 1 local models (TextRank for summaries, TextBlob for sentiment analysis).",
+                operational: "If local algorithms fail, Tier 2 escalates to Fireworks APIs (Kimi-code or Gemma-31b-it). Includes a 120s timeout, a 2-attempt retry loop, and empty-string final safety.",
+                code: "def handle_fallback(category, prompt):\n    if category == 'text summarization':\n        return run_textrank(prompt)\n    return call_external_with_retry(category, prompt)"
+            },
+            output: {
+                title: "Atomic Output Flush",
+                badge: "Core Engine",
+                badgeClass: "badge-core",
+                files: ["main.py"],
+                text: "The final result dictionary is mapped back to the deduplicated task IDs and written to output directories.",
+                operational: "Writes output to results.json.tmp first, then calls os.replace() to complete the write atomically, protecting against file-system writes failures.",
+                code: "def write_results(results, path):\n    tmp_path = path + '.tmp'\n    with open(tmp_path, 'w') as f:\n        json.dump(results, f)\n    os.replace(tmp_path, path)"
+            }
+        };
+
+        function showNodeDetails(nodeKey) {
+            // Remove active classes
+            document.querySelectorAll('.node').forEach(n => n.classList.remove('active'));
+            
+            // Add active class
+            const nodeId = `node-${nodeKey === 'localllm' ? 'local-llm' : nodeKey}`;
+            const element = document.getElementById(nodeId);
+            if (element) element.classList.add('active');
+
+            const info = nodes[nodeKey];
+            document.getElementById('details-title').innerText = info.title;
+            document.getElementById('details-badge').innerText = info.badge;
+            document.getElementById('details-badge').className = `badge ${info.badgeClass}`;
+            
+            // Files list
+            const filesContainer = document.getElementById('details-files');
+            filesContainer.innerHTML = '';
+            info.files.forEach(f => {
+                const span = document.createElement('span');
+                span.className = 'file-tag';
+                span.innerText = f;
+                filesContainer.appendChild(span);
+            });
+
+            document.getElementById('details-text').innerText = info.text;
+            document.getElementById('details-operational').innerText = info.operational;
+            document.getElementById('details-code').innerText = info.code;
+        }
+
+        // --- SIMULATION LOGIC ---
+        const btnHappy = document.getElementById('btn-happy');
+        const btnEscalate = document.getElementById('btn-escalate');
+        const btnReset = document.getElementById('btn-reset');
+        
+        const pktHappy = document.getElementById('pkt-happy');
+        const pktEscalate = document.getElementById('pkt-escalate');
+        const statusPulse = document.getElementById('status-pulse');
+        const statusText = document.getElementById('status-text');
+
+        function resetAll() {
+            // Reset Node States
+            document.querySelectorAll('.node').forEach(n => {
+                n.className = 'node';
+            });
+            
+            // Reset SVGs
+            document.querySelectorAll('.flow-line').forEach(l => {
+                l.className.baseVal = 'flow-line';
+            });
+
+            pktHappy.style.display = 'none';
+            pktEscalate.style.display = 'none';
+            
+            statusPulse.className = 'status-pulse';
+            statusText.innerText = "Simulator Status: Idle (Ready for action)";
+            
+            // Load default details panel content
+            document.getElementById('details-title').innerText = "System Overview";
+            document.getElementById('details-badge').innerText = "Core Engine";
+            document.getElementById('details-badge').className = "badge badge-core";
+            document.getElementById('details-files').innerHTML = '<span class="file-tag">main.py</span>';
+            document.getElementById('details-text').innerText = "The AI Agent Router coordinates local GGUF models and external high-performance APIs. Click any node in the diagram to inspect its role, files, and rules, or trigger the top simulation pathways to view packet execution live.";
+            document.getElementById('details-operational').innerText = "Features time-budget checks (9-minute limit), task deduplication, and atomic file flushes to ensure optimal resource usage and prevent execution crashes.";
+            document.getElementById('details-code').innerText = "// Select a step to view mock implementation code";
+        }
+
+        btnReset.addEventListener('click', resetAll);
+
+        btnHappy.addEventListener('click', () => {
+            resetAll();
+            
+            pktHappy.style.display = 'block';
+            statusPulse.className = 'status-pulse pulse-happy';
+            statusText.innerText = "Running: Happy Path (Local LLM Completion)";
+            
+            // Step 1: Input
+            highlightNode('node-input', 'completed', 0);
+            animatePath('path-1', 'active-happy', 0);
+            triggerPacketAnimation('anim-happy-1', 0);
+
+            // Step 2: Classifier
+            highlightNode('node-classifier', 'completed', 800);
+            animatePath('path-2', 'active-happy', 800);
+            triggerPacketAnimation('anim-happy-2', 800);
+
+            // Step 3: Local LLM
+            highlightNode('node-local-llm', 'completed', 1600);
+            animatePath('path-3', 'active-happy', 1600);
+            triggerPacketAnimation('anim-happy-3', 1600);
+
+            // Step 4: Evaluator
+            highlightNode('node-evaluator', 'completed', 2400);
+            animatePath('path-4-happy', 'active-happy', 2400);
+            triggerPacketAnimation('anim-happy-4', 2400);
+
+            // Step 5: Output
+            highlightNode('node-output', 'completed', 3200);
+            
+            setTimeout(() => {
+                statusPulse.className = 'status-pulse';
+                statusText.innerText = "Completed: Happy Path finished successfully.";
+                showNodeDetails('output');
+            }, 4000);
+        });
+
+        btnEscalate.addEventListener('click', () => {
+            resetAll();
+            
+            pktEscalate.style.display = 'block';
+            statusPulse.className = 'status-pulse pulse-escalation';
+            statusText.innerText = "Running: Escalation Path (Local LLM fails, falls back)";
+
+            // Step 1: Input
+            highlightNode('node-input', 'completed', 0);
+            animatePath('path-1', 'active-escalation', 0);
+            triggerPacketAnimation('anim-esc-1', 0);
+
+            // Step 2: Classifier
+            highlightNode('node-classifier', 'completed', 800);
+            animatePath('path-2', 'active-escalation', 800);
+            triggerPacketAnimation('anim-esc-2', 800);
+
+            // Step 3: Local LLM
+            highlightNode('node-local-llm', 'failed', 1600);
+            animatePath('path-3', 'active-escalation', 1600);
+            triggerPacketAnimation('anim-esc-3', 1600);
+
+            // Step 4: Evaluator Gate (fails validation/gibberish)
+            highlightNode('node-evaluator', 'failed', 2400);
+            animatePath('path-4-fail', 'active-escalation', 2400);
+            triggerPacketAnimation('anim-esc-4', 2400);
+
+            // Step 5: Fallback & Escalation
+            highlightNode('node-fallback', 'completed', 3200);
+            animatePath('path-5-fallback', 'active-escalation', 3200);
+            triggerPacketAnimation('anim-esc-5', 3200);
+
+            // Step 6: Output
+            highlightNode('node-output', 'completed', 4400);
+
+            setTimeout(() => {
+                statusPulse.className = 'status-pulse';
+                statusText.innerText = "Completed: Escalated task successfully outputted.";
+                showNodeDetails('fallback');
+            }, 5000);
+        });
+
+        function highlightNode(nodeId, className, delay) {
+            setTimeout(() => {
+                const el = document.getElementById(nodeId);
+                if (el) el.classList.add(className);
+            }, delay);
+        }
+
+        function animatePath(pathId, className, delay) {
+            setTimeout(() => {
+                const el = document.getElementById(pathId);
+                if (el) el.classList.add(className);
+            }, delay);
+        }
+
+        function triggerPacketAnimation(animId, delay) {
+            setTimeout(() => {
+                const el = document.getElementById(animId);
+                if (el) el.beginElement();
+            }, delay);
+        }
+    </script>
+</body>
+</html>

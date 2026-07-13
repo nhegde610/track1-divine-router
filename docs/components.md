@@ -23,7 +23,7 @@ Stores global environment variables, model identifiers, API keys, URLs, and file
   - `FIREWORKS_API_KEY` & `FIREWORKS_BASE_URL`: Authentication details for Fireworks API.
   - `EXTERNAL_MODEL_CODE`: External model name for coding categories (`accounts/fireworks/models/kimi-k2p7-code`).
   - `EXTERNAL_MODEL_REASONING`: External model name for reasoning/factual categories (`accounts/fireworks/models/gemma-4-31b-it`).
-  - `HIGH_PERPLEXITY_THRESHOLD`: Logprob perplexity limit to trigger fallbacks (default: `15.0`).
+
 
 ### [prompts_config.py](file:///home/dell/test/track1/prompts_config.py)
 Defines prompt structures, generation parameter profiles, and local server startup options.
